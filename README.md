@@ -34,11 +34,12 @@ on that data, and **prove** that the human videos are what made the robot better
 |---|---|---|
 | Problem statement analysed, MVP plan written | Dec 10 | ✅ done (`docs/`) |
 | Repo skeleton + laptop environment | Dec 10 | ✅ done |
-| Demo recording (10–15 clips) | Dec 10 | ⬜ todo |
-| Vision pipeline → clip JSONs | Dec 10 | ⬜ todo |
-| Retargeting + Isaac Sim episode generation | Dec 11 | ⬜ todo |
-| GR00T fine-tune (Policy B + control C) | Dec 11 | ⬜ todo |
-| MVP evaluation + report | **Dec 11** | ⬜ todo |
+| Demo recording: 54 clips, 12 layouts (2 clips rejected, see `data/extracted/rejections.csv`) | Dec 12 | ✅ done |
+| Vision pipeline → 52 plan files (48 train, 4 test) | Dec 12 | ✅ done |
+| Retargeting → waypoints: 45 human plans, 98 random control plans accepted | Dec 12 | ✅ done (calculated, not yet run in Isaac Sim) |
+| Isaac Sim episode generation | next | ⬜ todo |
+| GR00T fine-tune (Policy B + control C) | before Dec 28 | ⬜ todo |
+| MVP evaluation + report | before Dec 28 | ⬜ todo |
 | Full-scale run (hackathon) | **Dec 28** | ⬜ todo |
 
 ---
@@ -59,6 +60,24 @@ Add a package (env active): `uv pip install <package>` and add it to `requiremen
 
 If PowerShell blocks scripts: `Set-ExecutionPolicy -Scope Process Bypass` (current window only).
 
+### Run steps 2 and 3
+Put the recordings in `data/raw_videos/` (named `L03_clip_12.mp4`; they are not in git), then with the env active:
+```powershell
+python vision\calibrate_table.py            # focal length, once per camera setup
+python vision\extract_clip.py               # videos -> data/extracted/*.json + debug videos
+python vision\summarise.py                  # qa_summary.csv, rejections.csv
+python retarget\random_plans.py             # brain C's plans -> data/control_plans/
+python retarget\plan_to_waypoints.py        # plans -> data/waypoints/ (about 15 min)
+python retarget\summarise.py                # checks motion between waypoints, summary, path plots
+```
+Settings: `configs/camera_table.yaml` (measurements), `configs/split.yaml` (train/test split), `configs/retarget.yaml` (robot, scaling, grip, limits).
+
+Things to know:
+- **Robot is assumed to be the GR1T2** until the organizers confirm theirs.
+- The table layout is scaled to **63 % front to back** to fit the robot's reach; side to side is real size.
+- Lift height is **estimated from the cube's apparent size** (a few cm accuracy), so it is no longer a pure guess.
+- Table coordinates are left-handed; `retarget/real2sim.py` converts them.
+
 **Laptop stack:** Python 3.11 · opencv-contrib-python 5.1 (with `cv2.aruco`) · mediapipe 1.3 · numpy · scipy · pandas · pyarrow · h5py · matplotlib · pyyaml · tqdm.
 
 > ⚠️ mediapipe 1.x removed the old `mp.solutions.hands` API most tutorials use.
@@ -72,7 +91,7 @@ If PowerShell blocks scripts: `Set-ExecutionPolicy -Scope Process Bypass` (curre
 |---|---|
 | Recording demos, video processing, cube/bin detection, hand tracking, phase segmentation, table homography | **Laptop** (any GPU, even CPU) |
 | Retargeting math, dataset conversion, QA, metrics and report scripts | **Laptop** (write + unit-test) |
-| Isaac Sim scene, trajectory generation and validation, GR00T fine-tuning, closed-loop evaluation | **Rented GPU** (RTX 4090 / A40 on RunPod) |
+| Isaac Sim scene, trajectory generation and validation, GR00T fine-tuning, closed-loop evaluation | **Rented GPU** (A40 / A6000 on RunPod) |
 
 Isaac Sim needs an RTX GPU with RT cores, ≥ 8–16 GB VRAM and ≥ 32 GB RAM; GR00T fine-tuning needs ~24 GB+ VRAM.
 **Never** use A100 / H100 / H200 / B200 for Isaac Sim (no RT cores / unsupported).
@@ -182,7 +201,7 @@ Also save an annotated debug video per clip (boxes, hand points, phase labels).
 - `provenance.py` → `provenance.csv`: `clip_id, layout_id, plan_file, retarget_cfg_hash, sim_episode_ids, status`.
 
 ### Stage 6 — GR00T fine-tuning (`train/`, GPU pod)
-- Supplied **N1.5** checkpoint (safer on 24 GB), official recipe of the pinned release. Freeze LLM + vision backbone; train projector + action head.
+- Supplied **N1.5** checkpoint, official recipe of the pinned release. Freeze LLM + vision backbone; train projector + action head.
 - MVP: batch 16 (lower if OOM), ~2k steps, checkpoint every 500 to `/workspace`, fixed seed.
 - `finetune_human.sh` → **B**, `finetune_control.sh` → **C**: identical settings, only the dataset differs.
 - Keep loss curves + a base-vs-adapted weight-diff report (proves real adaptation).
@@ -247,7 +266,7 @@ Report **percentage-point** changes for B−A and B−C, plus limitations (z tem
 ---
 
 ## 11. GPU pod (RunPod) setup
-- **GPU:** RTX 4090 (Community Cloud, ~$0.34/hr) or A40 (48 GB) if memory runs out.
+- **GPU:** A40 / A6000 (48 GB) for GR00T training. The N1.5 README says an RTX 4090 (24 GB) runs out of memory unless the main action model is left untrained. A 4090 is fine for Isaac Sim.
 - **Image:** set the pod image to the official Isaac Sim container (pinned version) — you can't run Docker inside a pod.
 - **Storage:** only `/workspace` (network volume, ~100 GB) survives a stop. Container disk ~50 GB.
   Put code, venv, `HF_HOME=/workspace/hf_cache`, Isaac Sim caches, datasets, checkpoints, logs, videos in `/workspace`.

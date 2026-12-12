@@ -1,0 +1,46 @@
+# Step 3: how table plans become robot waypoints. Used unchanged for brain B (videos) and brain C (random plans).
+robot:
+  name: gr1t2                  # Isaac Lab's GR1T2; replace when the organizers confirm their robot
+  base_height_m: 0.93          # pelvis height in Isaac Lab's GR1T2 table scene
+  table_top_m: 0.994           # measured from the packing table's USD
+  table_near_edge_m: 0.169     # distance from the robot's centre line to the table edge
+
+# table (x, y, height) cm -> robot frame metres (x forward, y left, z up).
+# The robot takes the demonstrator's place (facing the phone):  forward = table y,  left = table x.
+# Swapping these two axes also turns the left-handed table frame into a right-handed one.
+transform:
+  depth_scale: 0.63            # 1.0 would need ~0.80 m of reach; the GR1 arm reaches ~0.52 m at table height
+  width_scale: 1.0
+  forward_offset_m: 0.181      # robot x of table y = 0
+  centre_x_cm: 30.0            # this table x is straight ahead of the robot
+
+grasp:
+  object_width_m: 0.055
+  open_width_m: 0.085          # finger opening before grabbing and after letting go
+  grip_height_m: 0.035         # height of the fingertips' midpoint above the table (cube centre is 0.0275)
+  pre_grasp_above_m: 0.10
+  lift_height_m: 0.14          # cube underside while carried; median peak measured in our videos is 0.148
+  release_height_m: 0.09       # cube underside at release; bin walls are 0.05
+  max_tilt_deg: 75             # fingers may lean this far from straight down
+
+path:
+  carry_points: 8
+  slow_down: 2.0               # robot time / human time
+  max_speed_m_s: 0.35
+  min_segment_s: 0.4
+  grip_time_s: 0.6
+  postures_tried: 25
+
+limits:                        # a plan is accepted only if every waypoint satisfies these
+  position_error_m: 0.006
+  grip_slope_deg: 10
+  grip_yaw_off_cube_deg: 15    # grip must line up with the cube's faces
+  table_clearance_m: 0.004     # lowest point of the hand while grabbing
+  travel_clearance_m: 0.058    # lowest point of the hand otherwise: above standing cubes (0.055) and bin walls (0.050)
+  cube_clearance_m: 0.004
+  joint_step_deg: 100          # no big arm flips between neighbouring waypoints
+
+random_plans:                  # brain C
+  seed: 20261212
+  count: 100
+  min_cube_distance_cm: 11.0   # closest pair in our own layouts is about 11.5

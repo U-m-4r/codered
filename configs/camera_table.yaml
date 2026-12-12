@@ -1,0 +1,44 @@
+# configs/camera_table.yaml
+# Physical setup of the recording table. All lengths in centimetres.
+# Measured 12 Dec 2026. All values filled.
+
+aruco:
+  dictionary: DICT_4X4_50
+  marker_square_cm: 5.85         # measured 5.8-5.9 (printer scaled ~97%); black square only
+  ids:                          # as seen from behind the phone
+    far_left: 0
+    far_right: 1
+    near_right: 2
+    near_left: 3
+  # Distances between marker CENTRES (middle of each black square)
+  centre_distance_cm:
+    id0_id1: 60.0               # far side
+    id3_id2: 60.0               # near side (bins side)
+    id0_id3: 40.0               # left side
+    id1_id2: 40.0               # right side
+    diag_id0_id2: 72.1         # expected; measure to confirm
+    diag_id1_id3: 72.1         # expected; measure to confirm
+
+table_frame:
+  origin: marker_0_centre       # x goes toward marker 1, y goes toward marker 3 (toward the bins)
+  units: cm
+
+work_sheet_cm: [60, 40]         # white sheet, width x depth (cubes are placed on it)
+
+cube:
+  edge_cm: 5.5
+  colours: [red, green, blue]
+
+bins:
+  measured: outside
+  width_cm: 10.5
+  depth_cm: 10.5
+  height_cm: 5.0
+  gap_between_bins_cm: 6.0
+  distance_from_sheet_near_edge_cm: 10.0   # approx
+  order_left_to_right: per_layout          # see the layout cards / log sheet
+
+camera:
+  mount: fixed tripod, never moves between clips
+  resolution: 1920x1080         # record at 1080p; send original files, not WhatsApp-compressed
+  fps: 30
