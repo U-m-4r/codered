@@ -42,7 +42,7 @@ on that data, and **prove** that the human videos are what made the robot better
 | GR00T datasets: 44 human + 44 control demos, about 20 min each | Dec 13 | ✅ done (GR00T N1.5 loads both) |
 | Training scripts ([train/](train/README.md)), tried on the laptop with a cut-down GR00T | Dec 13 | ✅ done (full-size run still to come) |
 | Test scripts ([eval/](eval/README.md)): 30 unseen scenes, known-good movements score 30/30 | Dec 13 | ✅ done |
-| Pod setup script | next | ⬜ todo |
+| Pod scripts ([pod/](pod/README.md)): setup, trial, full run, copy back | Dec 13 | ✅ written, not yet run on a pod |
 | GR00T fine-tune (Policy B + control C) | before Dec 28 | ⬜ todo |
 | MVP evaluation + report | before Dec 28 | ⬜ todo |
 | Full-scale run (hackathon) | **Dec 28** | ⬜ todo |
@@ -78,7 +78,7 @@ python retarget\summarise.py                # checks motion between waypoints, s
 Settings: `configs/camera_table.yaml` (measurements), `configs/split.yaml` (train/test split), `configs/retarget.yaml` (robot, scaling, grip, limits).
 
 Things to know:
-- **Robot is assumed to be the GR1T2** until the organizers confirm theirs.
+- **Robot: GR1T2 with a fixed base.**
 - The table layout is scaled to **63 % front to back and 85 % side to side** to fit the robot's reach.
 - The hand has only 6 motors, so its finger joints are linked. Both grips (`configs/grips_gr1t2.json`) were picked by testing 64 candidates in the simulator.
 - Lift height is **estimated from the cube's apparent size** (a few cm accuracy), so it is no longer a pure guess.
@@ -165,6 +165,7 @@ codered/
 ├── dataset/                   # to_lerobot (todo: qa_checks · provenance)
 ├── train/                     # train (B and C, same settings) · report
 ├── eval/                      # make_layouts · run_all · serve · scoring · report
+├── pod/                       # setup · check · run · copy, with exact Linux package versions
 └── docs/                      # PS explainer + implementation plan (PDF)
 ```
 
@@ -290,7 +291,7 @@ Report **percentage-point** changes for B−A and B−C, plus limitations (z tem
 
 ## 11. GPU pod (RunPod) setup
 - **GPU:** A40 / A6000 (48 GB) for GR00T training. The N1.5 README says an RTX 4090 (24 GB) runs out of memory unless the main action model is left untrained. A 4090 is fine for Isaac Sim.
-- **Image:** set the pod image to the official Isaac Sim container (pinned version) — you can't run Docker inside a pod.
+- **Steps and scripts:** [pod/README.md](pod/README.md). Image: a RunPod PyTorch one with Ubuntu 22.04 or 24.04; `pod/setup.sh` installs the rest.
 - **Storage:** only `/workspace` (network volume, ~100 GB) survives a stop. Container disk ~50 GB.
   Put code, venv, `HF_HOME=/workspace/hf_cache`, Isaac Sim caches, datasets, checkpoints, logs, videos in `/workspace`.
 - **Backups:** code → this repo · checkpoints/datasets → private Hugging Face repo · videos → Google Drive.

@@ -1,5 +1,9 @@
-"""Find GR00T's code. On Windows also replace two Linux-only packages, so the laptop can run small tests (the pod uses the real ones)."""
+"""Find GR00T's code, and do without two packages that are hard to install: flash-attn and pytorch3d.
+
+GR00T asks for flash-attn only for speed: we use PyTorch's own attention instead (same maths). pytorch3d is only needed for rotation
+formats our robot data does not use; a call to it stops with an error. The laptop and the pod work the same way. If a package is installed, it is used."""
 import importlib.machinery as im
+import importlib.util
 import os
 import sys
 import types
@@ -19,7 +23,7 @@ def _stub(name, **attrs):
             raise AttributeError(k)
 
         def call(*a, **kw):
-            raise RuntimeError(f"{name}.{k} is not available on Windows")
+            raise RuntimeError(f"{name}.{k} is needed but not installed")
         return call
     m.__getattr__ = missing
     m.__dict__.update(attrs)
@@ -27,10 +31,12 @@ def _stub(name, **attrs):
     return m
 
 
-if sys.platform == "win32":
+if importlib.util.find_spec("pytorch3d") is None:
+    _stub("pytorch3d", transforms=_stub("pytorch3d.transforms"))
+NO_FLASH = importlib.util.find_spec("flash_attn") is None
+if NO_FLASH:
     import transformers.modeling_utils  # noqa: F401  must look for flash_attn before the stub exists
     from transformers import PreTrainedModel
-    _stub("pytorch3d", transforms=_stub("pytorch3d.transforms"))
     _stub("flash_attn", flash_attn_interface=_stub("flash_attn.flash_attn_interface"), bert_padding=_stub("flash_attn.bert_padding"))
 
     @classmethod
@@ -40,8 +46,8 @@ if sys.platform == "win32":
     PreTrainedModel._check_and_enable_flash_attn_2 = _sdpa
 
 
-def use_sdpa_on_windows(model):
-    if sys.platform == "win32":
+def use_sdpa(model):
+    if NO_FLASH:
         for m in model.modules():
             if getattr(getattr(m, "config", None), "_attn_implementation", None) == "flash_attention_2":
                 m.config._attn_implementation = "sdpa"

@@ -55,7 +55,7 @@ def test_trained_brain_loads_and_moves(brain):
     from gr00t.model.policy import Gr00tPolicy
     c = DATA_CONFIG_MAP["fourier_gr1_arms_only"]
     p = Gr00tPolicy(model_path=str(OUT / brain / "checkpoint-60"), embodiment_tag="gr1", modality_config=c.modality_config(), modality_transform=c.transform(), device="cuda")
-    gr00t_env.use_sdpa_on_windows(p.model)
+    gr00t_env.use_sdpa(p.model)
     obs = {"video.ego_view": np.zeros((1, 256, 256, 3), np.uint8), "annotation.human.action.task_description": ["sort the three cubes into the bins of the same colour"],
            **{f"state.{k}": np.zeros((1, n)) for k, n in (("left_arm", 7), ("right_arm", 7), ("left_hand", 6), ("right_hand", 6))}}
     a = p.get_action(obs)

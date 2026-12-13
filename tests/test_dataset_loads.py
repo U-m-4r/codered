@@ -1,14 +1,15 @@
 """GR00T's own loader on both datasets: every video frame count, shapes, finite values, and the training transforms.  Run with the GR00T environment."""
-import sys, importlib.machinery as im, types
+import sys
+from pathlib import Path
 import numpy as np
-for n in ("pytorch3d", "pytorch3d.transforms"):                    # not available on Windows and not used for joint angles
-    if sys.platform == "win32":
-        m = types.ModuleType(n); m.__spec__ = im.ModuleSpec(n, None); m.__getattr__ = lambda k: (_ for _ in ()).throw(AttributeError(k)) if k.startswith("__") else None; sys.modules[n] = m
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "train"))
+import gr00t_env  # noqa: F401
 from gr00t.data.dataset import LeRobotSingleDataset
 from gr00t.experiment.data_config import DATA_CONFIG_MAP
 cfg = DATA_CONFIG_MAP["fourier_gr1_arms_only"]
 for kind in ("human", "control"):
-    raw = LeRobotSingleDataset(dataset_path=f"E:/codered/data/lerobot/{kind}", modality_configs=cfg.modality_config(), video_backend="torchvision_av", transforms=None, embodiment_tag="gr1")
+    raw = LeRobotSingleDataset(dataset_path=str(ROOT / "data/lerobot" / kind), modality_configs=cfg.modality_config(), video_backend="torchvision_av", transforms=None, embodiment_tag="gr1")
     print(f"[data] {kind}: {len(raw.trajectory_ids)} episodes, {len(raw)} steps")
     rng = np.random.default_rng(0)
     for i in np.r_[0, len(raw) - 1, rng.choice(len(raw), 30)]:

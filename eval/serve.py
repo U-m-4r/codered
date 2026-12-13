@@ -11,7 +11,7 @@ from multiprocessing.connection import Listener
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "train"))
-from gr00t_env import BASE, use_sdpa_on_windows
+from gr00t_env import BASE, use_sdpa
 import numpy as np
 import torch
 from gr00t.experiment.data_config import DATA_CONFIG_MAP
@@ -26,7 +26,7 @@ p.add_argument("--port", type=int, default=5555)
 a = p.parse_args()
 cfg = DATA_CONFIG_MAP["fourier_gr1_arms_only"]
 policy = Gr00tPolicy(model_path=a.model, embodiment_tag="gr1", modality_config=cfg.modality_config(), modality_transform=cfg.transform(), device="cuda")
-use_sdpa_on_windows(policy.model)
+use_sdpa(policy.model)
 
 
 def act(q):

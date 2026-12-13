@@ -21,7 +21,7 @@ import time
 from functools import partial
 from pathlib import Path
 
-from gr00t_env import BASE, GR00T, use_sdpa_on_windows
+from gr00t_env import BASE, GR00T, NO_FLASH, use_sdpa
 import torch
 import yaml
 from safetensors import safe_open
@@ -126,7 +126,7 @@ class Tidy(TrainerCallback):
 
 class Runner(nv.TrainRunner):
     def __init__(self, model, out, keep, stop_after, **k):
-        super().__init__(model=use_sdpa_on_windows(model), **k)
+        super().__init__(model=use_sdpa(model), **k)
         self.trainer.add_callback(Tidy(out, keep, stop_after))             # after NVIDIA's callback, which completes the checkpoint folder
 
     def train(self):
@@ -151,7 +151,7 @@ def main():
 
     run = dict(brain=a.brain, data=data, settings={**cfg, "seed": 42}, base=Path(a.base).name, config_sha256=hashlib.sha256(a.config.read_bytes()).hexdigest(),
                gr00t_commit=git(GR00T), our_commit=git(ROOT), torch=torch.__version__, python=platform.python_version(),
-               gpu=torch.cuda.get_device_name(0), started=time.strftime("%Y-%m-%d %H:%M:%S"))
+               gpu=torch.cuda.get_device_name(0), attention="sdpa" if NO_FLASH else "flash", started=time.strftime("%Y-%m-%d %H:%M:%S"))
     if (out / "run.json").exists():
         old = json.loads((out / "run.json").read_text())
         if changed := [k for k in ("data", "settings", "base", "gr00t_commit") if old[k] != run[k]]:

@@ -45,6 +45,12 @@ def main():
     env = {**os.environ, "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1", "OMNI_KIT_ACCEPT_EULA": "YES"}
     if WIN:
         env.setdefault("HF_HOME", "E:/gr00t/cache/huggingface")
+    sim_env = dict(env)
+    if not WIN:                                              # what activating the environment would do, plus NVIDIA's fix for crashes at start-up
+        venv = Path(ISAAC_PY).parent.parent
+        sim_env.update(VIRTUAL_ENV=str(venv), PATH=f"{venv}/bin:{env['PATH']}", OMNI_KIT_ALLOW_ROOT="1")
+        if shim := next(venv.glob("lib/python*/site-packages/isaacsim/**/libcarb.env.shim.so"), None):
+            sim_env["LD_PRELOAD"] = str(shim)
     bad = []
     for brain in a.brains:
         model = a.model or (None if setting(brain) == "null" else str(ROOT / setting(brain)))
@@ -70,7 +76,7 @@ def main():
                     args = ["--brain", brain, "--scenes", scenes, "--port", str(a.port), "--out", str(out), *extra]
                     cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "sim/run.ps1"), "evaluate.py", *args] if WIN else [ISAAC_PY, str(ROOT / "sim/evaluate.py"), *args]
                     with open(out / "simulator.log", "w", encoding="utf8") as s:
-                        sim = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, text=True, encoding="utf8", errors="replace")
+                        sim = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=sim_env, text=True, encoding="utf8", errors="replace")
                         for line in sim.stdout:
                             s.write(line)
                             if line.startswith("[evaluate]") or "Traceback" in line or "Error" in line[:60]:
