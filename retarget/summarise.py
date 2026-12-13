@@ -18,7 +18,7 @@ def between(f):
     d["qa"]["problems"] = [q for q in d["qa"]["problems"] if not q.startswith("between")]
     low, touch, jump, moved = 9.0, 0.0, 0.0, set()
     for k in (1, 2, 3):
-        ws = [w for w in d["waypoints"] if w["pick"] == k]
+        ws = [w for w in d["waypoints"] if w["pick"] == k and "grip_xyz" in w]
         a = arms()[ws[0]["arm"]]
         boxes = [(np.array(p), HALF) for c, p in d["cubes"].items() if c != ws[0]["cube"] and c not in moved]
         Q = [np.array([w["joints"][n] for n in a.names]) for w in ws]
@@ -36,7 +36,7 @@ def between(f):
     d["qa"]["accepted"] = not d["qa"]["problems"]
     f.write_text(json.dumps(d, indent=1))
     return dict(id=d["source_id"], kind=d["kind"], layout=d["layout_id"], accepted=d["qa"]["accepted"], problems="; ".join(d["qa"]["problems"][:3]),
-                arms=" ".join(next(w["arm"] for w in d["waypoints"] if w["pick"] == k) for k in (1, 2, 3)), duration_s=d["waypoints"][-1]["t"],
+                arms=" ".join(next(w["arm"] for w in d["waypoints"] if w["pick"] == k and w["name"] == "grasp") for k in (1, 2, 3)), duration_s=d["waypoints"][-1]["t"],
                 lowest_hand_mm=round(low * 1000, 1), cube_overlap_mm=round(touch * 1000, 1), biggest_joint_step_deg=round(jump))
 
 
@@ -52,7 +52,7 @@ def plot(files, title, out):
         for c, (x, y, _) in d["cubes"].items():
             a.add_patch(plt.Rectangle((-y - HALF, x - HALF), 2 * HALF, 2 * HALF, color=col[c]))
         for k in (1, 2, 3):
-            ws = [w for w in d["waypoints"] if w["pick"] == k]
+            ws = [w for w in d["waypoints"] if w["pick"] == k and "grip_xyz" in w]
             p = np.array([w["grip_xyz"] for w in ws])
             a.plot(-p[:, 1], p[:, 0], "-o", ms=3, color=col[ws[0]["cube"]])
             a.text(-p[0, 1], p[0, 0] - .055, f"{k} {ws[0]['arm'][0].upper()}", ha="center", fontsize=9)

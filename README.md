@@ -36,8 +36,11 @@ on that data, and **prove** that the human videos are what made the robot better
 | Repo skeleton + laptop environment | Dec 10 | ✅ done |
 | Demo recording: 54 clips, 12 layouts (2 clips rejected, see `data/extracted/rejections.csv`) | Dec 12 | ✅ done |
 | Vision pipeline → 52 plan files (48 train, 4 test) | Dec 12 | ✅ done |
-| Retargeting → waypoints: 45 human plans, 98 random control plans accepted | Dec 12 | ✅ done (calculated, not yet run in Isaac Sim) |
-| Isaac Sim episode generation | next | ⬜ todo |
+| Retargeting → waypoints: 46 of 48 human plans, 99 of 100 random control plans accepted | Dec 13 | ✅ done |
+| Isaac Sim physics check: all 3 cubes sorted in 44/46 human and 97/99 control replays | Dec 13 | ✅ done |
+| Camera recording in Isaac Sim: 44/46 human and 49/50 control demos sorted all 3 cubes | Dec 13 | ✅ done (on the laptop) |
+| GR00T datasets: 44 human + 44 control demos, about 20 min each | Dec 13 | ✅ done (GR00T N1.5 loads both) |
+| Training, evaluation and pod setup scripts | next | ⬜ todo |
 | GR00T fine-tune (Policy B + control C) | before Dec 28 | ⬜ todo |
 | MVP evaluation + report | before Dec 28 | ⬜ todo |
 | Full-scale run (hackathon) | **Dec 28** | ⬜ todo |
@@ -74,9 +77,25 @@ Settings: `configs/camera_table.yaml` (measurements), `configs/split.yaml` (trai
 
 Things to know:
 - **Robot is assumed to be the GR1T2** until the organizers confirm theirs.
-- The table layout is scaled to **63 % front to back** to fit the robot's reach; side to side is real size.
+- The table layout is scaled to **63 % front to back and 85 % side to side** to fit the robot's reach.
+- The hand has only 6 motors, so its finger joints are linked. Both grips (`configs/grips_gr1t2.json`) were picked by testing 64 candidates in the simulator.
 - Lift height is **estimated from the cube's apparent size** (a few cm accuracy), so it is no longer a pure guess.
 - Table coordinates are left-handed; `retarget/real2sim.py` converts them.
+
+### Run steps 4 and 5
+Needs Isaac Sim + Isaac Lab. `sim\run.ps1` activates our install at `E:\isaacsim`; change that path if yours is elsewhere.
+```powershell
+sim\run.ps1 replay.py --kind human            # physics only: does the robot really sort the cubes?
+sim\run.ps1 record.py --kind human --max_envs 6
+sim\run.ps1 record.py --kind control --max_envs 6 --limit 50
+python dataset\to_lerobot.py                 # laptop env: -> data/lerobot/human and data/lerobot/control
+python tests\test_dataset_loads.py           # GR00T env: does GR00T read both sets?
+```
+- Each recording run took about 9 minutes on an RTX 4050 laptop (6 GB) with other apps closed. Finished demos are skipped if you restart.
+- Only demos with all 3 cubes in the right bins are kept. Per-demo physics results: `data/waypoints/sim_check_*.json`.
+- Not usable: `L04_clip_18`, `L04_clip_19` (no reachable grip), `L07_clip_35`, `L08_clip_39` (failed in the simulator).
+- The human set covers 10 layouts, while every control demo has its own layout. Keep this in mind when comparing B and C.
+- The cube's weight (80 g) and friction are assumed, not measured.
 
 **Laptop stack:** Python 3.11 · opencv-contrib-python 5.1 (with `cv2.aruco`) · mediapipe 1.3 · numpy · scipy · pandas · pyarrow · h5py · matplotlib · pyyaml · tqdm.
 
@@ -91,7 +110,8 @@ Things to know:
 |---|---|
 | Recording demos, video processing, cube/bin detection, hand tracking, phase segmentation, table homography | **Laptop** (any GPU, even CPU) |
 | Retargeting math, dataset conversion, QA, metrics and report scripts | **Laptop** (write + unit-test) |
-| Isaac Sim scene, trajectory generation and validation, GR00T fine-tuning, closed-loop evaluation | **Rented GPU** (A40 / A6000 on RunPod) |
+| Isaac Sim scene, trajectory generation and validation, demo recording | **Laptop** (RTX 4050, 6 GB, other apps closed) |
+| GR00T fine-tuning, closed-loop evaluation | **Rented GPU** (A40 / RTX A6000 on RunPod) |
 
 Isaac Sim needs an RTX GPU with RT cores, ≥ 8–16 GB VRAM and ≥ 32 GB RAM; GR00T fine-tuning needs ~24 GB+ VRAM.
 **Never** use A100 / H100 / H200 / B200 for Isaac Sim (no RT cores / unsupported).
@@ -135,14 +155,14 @@ codered/
 ├── data/                      # big files NOT in git (backed up to HF / Drive)
 │   ├── raw_videos/            # clip_001.mp4 ...
 │   ├── extracted/             # clip_001.json ...
-│   ├── sim_episodes/          # HDF5 + rejections.csv
+│   ├── sim_episodes/          # mp4 + npz per demo, results.json
 │   └── lerobot/               # human/ and control/ datasets
 ├── vision/                    # calibrate_table · detect_cubes_bins · track_hands · segment_phases · extract_clip
-├── retarget/                  # real2sim · plan_to_waypoints
-├── sim/                       # scene · generate_episodes · validate
-├── dataset/                   # to_lerobot · qa_checks · provenance
-├── train/                     # finetune_human.sh · finetune_control.sh
-├── eval/                      # rollout · metrics · report
+├── retarget/                  # real2sim · arm (IK + hand) · plan_to_waypoints · random_plans · grip search
+├── sim/                       # scene · layout · replay (physics check) · record (camera demos) · grip tests
+├── dataset/                   # to_lerobot (todo: qa_checks · provenance)
+├── train/                     # todo
+├── eval/                      # todo
 └── docs/                      # PS explainer + implementation plan (PDF)
 ```
 

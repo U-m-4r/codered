@@ -4,31 +4,35 @@ robot:
   base_height_m: 0.93          # pelvis height in Isaac Lab's GR1T2 table scene
   table_top_m: 0.994           # measured from the packing table's USD
   table_near_edge_m: 0.169     # distance from the robot's centre line to the table edge
+  shoulder_inward_deg: 11      # beyond this the upper arm presses on the torso (measured: sim/probe_shoulder.py)
+  home: {shoulder_pitch: 0.6, shoulder_roll: 1.5, elbow_pitch: -1.8}      # waiting pose, hand beside the workspace (left arm; roll is mirrored)
 
 # table (x, y, height) cm -> robot frame metres (x forward, y left, z up).
 # The robot takes the demonstrator's place (facing the phone):  forward = table y,  left = table x.
 # Swapping these two axes also turns the left-handed table frame into a right-handed one.
 transform:
   depth_scale: 0.63            # 1.0 would need ~0.80 m of reach; the GR1 arm reaches ~0.52 m at table height
-  width_scale: 1.0
-  forward_offset_m: 0.181      # robot x of table y = 0
+  width_scale: 0.85            # the arm cannot cross the body far enough for cubes opposite their bins at 1.0
+  forward_offset_m: 0.165      # robot x of table y = 0
   centre_x_cm: 30.0            # this table x is straight ahead of the robot
 
 grasp:
   object_width_m: 0.055
-  open_width_m: 0.085          # finger opening before grabbing and after letting go
-  grip_height_m: 0.035         # height of the fingertips' midpoint above the table (cube centre is 0.0275)
+  grip_height_m: 0.0275        # grip centre above the table = cube centre
+  squeeze_rad: 0.35            # fingers aim this far past first contact; the finger motors' 1.5 N m limit sets the real force
   pre_grasp_above_m: 0.10
   lift_height_m: 0.14          # cube underside while carried; median peak measured in our videos is 0.148
   release_height_m: 0.09       # cube underside at release; bin walls are 0.05
-  max_tilt_deg: 75             # fingers may lean this far from straight down
+  max_tilt_deg: 12             # hand may lean this far from the angle its grip was designed for
 
 path:
   carry_points: 8
   slow_down: 2.0               # robot time / human time
   max_speed_m_s: 0.35
-  min_segment_s: 0.4
-  grip_time_s: 0.6
+  min_segment_s: 0.5
+  grip_time_s: 0.7
+  halfway_m: 0.04              # extra point just above the cube, so the hand goes straight down and straight up
+  between_picks_rad_s: 1.2     # fastest joint speed when moving to and from the waiting pose
   postures_tried: 25
 
 limits:                        # a plan is accepted only if every waypoint satisfies these

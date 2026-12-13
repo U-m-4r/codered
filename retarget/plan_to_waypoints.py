@@ -22,18 +22,19 @@ CFG_HASH = hashlib.sha256((ROOT / "configs/retarget.yaml").read_bytes()).hexdige
 _arms = None
 
 
-def arms():
+def arms(grips=None):
+    """Both arms with the grips chosen in the simulator (configs/grips_<robot>.json)."""
     global _arms
-    if _arms is None:
-        r = Robot(CFG["robot"]["name"], CFG["robot"]["base_height_m"])
-        _arms = {}
-        for s in ("left", "right"):
-            hand = Hand(r, s)
-            joints, centre, axis = hand.solve_grip(G["object_width_m"])
-            opened = hand.solve_grip(G["open_width_m"])[0]
-            shape = np.vstack([hand.points(list(j.values())) for j in (joints, opened)])      # must be clear open and closed
-            _arms[s] = Arm(r, s, centre, axis, shape, TABLE_Z)
-            _arms[s].grip_joints = dict(closed=joints, open=opened)
+    if _arms is None or grips:
+        r, _arms = Robot(CFG["robot"]["name"], CFG["robot"]["base_height_m"]), {}
+        grips = grips or json.loads((ROOT / f"configs/grips_{r.name}.json").read_text())
+        for s, g in grips.items():
+            h, sq = Hand(r, s), G["squeeze_rad"]
+            opened, touch = h.joints(g["f_open"], g["yaw"], g["p_open"]), h.joints(g["f_touch"], g["yaw"], g["p_touch"])
+            shape = np.vstack([h.points(opened), h.points(touch)])                 # must be clear open and closed
+            _arms[s] = Arm(r, s, g["centre"], g["axis"], g["down"], shape, TABLE_Z, CFG["robot"]["shoulder_inward_deg"])
+            _arms[s].home = np.array([CFG["robot"]["home"].get(n.split("_", 1)[1][:-6], 0.0) * (-1 if s == "right" and "roll" in n else 1) for n in _arms[s].names])
+            _arms[s].grip_joints = dict(open=opened, closed=h.joints(g["f_touch"] - sq, g["yaw"], g["p_touch"] + sq))
     return _arms
 
 
@@ -62,8 +63,8 @@ def waypoints(plan):
         c = carry(k["path_xyh_cm"], cube, bin_)
         at = lambda xy, z: [float(xy[0]), float(xy[1]), float(z)]
         steps = [("pre_grasp", at(cube, grip_z + G["pre_grasp_above_m"]), "open", ph["approach"]),
-                 ("grasp", at(cube, grip_z), "open", ph["grasp"] / 2), ("close", at(cube, grip_z), "closed", None),
-                 ("lift", at(cube, lift), "closed", ph["lift"])]
+                 ("descend", at(cube, grip_z + P["halfway_m"]), "open", ph["grasp"] / 4), ("grasp", at(cube, grip_z), "open", ph["grasp"] / 4), ("close", at(cube, grip_z), "closed", None),
+                 ("raise", at(cube, grip_z + P["halfway_m"]), "closed", ph["lift"] / 3), ("lift", at(cube, lift), "closed", ph["lift"] * 2 / 3)]
         steps += [("carry", at(q, lift), "closed", (ph["lift"] + ph["transfer"]) / P["carry_points"]) for q in c[1:]]
         steps += [("lower", at(bin_, drop), "closed", ph["release"] / 2), ("release", at(bin_, drop), "open", None),
                   ("retreat", at(bin_, lift), "open", ph["release"] / 2)]
@@ -111,9 +112,9 @@ def solve_pick(ws, boxes):
     starts = [a.rest] + [np.clip(a.rest + rng.normal(0, 0.9, len(a.names)), a.lo, a.hi) for _ in range(P["postures_tried"])]
 
     def solve(w, start, prev):
-        low = w["name"] in ("grasp", "close")
-        floor = TABLE_Z + (L["table_clearance_m"] if low else L["travel_clearance_m"])
-        r = a.ik(np.array(w["grip_xyz"]), G["max_tilt_deg"], start, align=w["name"] in ("pre_grasp", "grasp", "close"), floor=floor,
+        near = w["name"] in ("grasp", "close", "descend", "raise")
+        floor = TABLE_Z + (L["table_clearance_m"] if near else L["travel_clearance_m"])
+        r = a.ik(np.array(w["grip_xyz"]), G["max_tilt_deg"], start, align=w["name"] in ("pre_grasp", "descend", "grasp", "close"), floor=floor,
                  obstacles=boxes, only_start=True)
         return r[0], problems(a, w, *r, floor, boxes, prev)
 
@@ -135,15 +136,65 @@ def solve_pick(ws, boxes):
     return best
 
 
+def path_clear(a, p, q, boxes):
+    """Straight joint-space move from p to q keeps the hand above standing cubes and bin walls, and out of the given boxes."""
+    for s in np.linspace(0, 1, 14):
+        v = p + s * (q - p)
+        if a.lowest(v) < TABLE_Z + L["travel_clearance_m"] or any(a.inside(v, b) > 0 for b in boxes):
+            return False
+    return True
+
+
+def route(a, p, q, boxes):
+    """Points to pass through between p and q (q included), or None. Tries the straight move, then one detour."""
+    if path_clear(a, p, q, boxes):
+        return [q]
+    rng, best = np.random.default_rng(1), None
+    for _ in range(300):
+        v = np.clip((p + q) / 2 + rng.normal(0, 0.45, len(p)), a.lo, a.hi)
+        cost = np.abs(v - p).max() + np.abs(q - v).max()
+        if (best is None or cost < best[0]) and path_clear(a, p, v, boxes) and path_clear(a, v, q, boxes):
+            best = cost, v
+    return None if best is None else [best[1], q]
+
+
 def check(wps, cubes):
-    """Solve and check every pick; waypoints get their joint angles. Returns the reasons for any failure."""
+    """Solve and check every pick, then the moves between picks; waypoints get their joint angles. Returns the reasons for any failure."""
     bad, moved, out = [], set(), []
+    A, now, t_old, t = arms(), {s: a.home for s, a in arms().items()}, 0.0, 0.5
+    tidy = lambda a, q: dict(zip(a.names, np.round(q, 4).tolist()))
+
+    def travel(side, goal, boxes, last, ref):
+        """Moves one arm to `goal`; every point but a final pick waypoint is added to the plan."""
+        nonlocal t
+        a, pts = A[side], route(A[side], now[side], goal, boxes)
+        if pts is None:
+            bad.append(f"pick {ref['pick']} no clear way to {last}")
+            pts = [goal]
+        for i, q in enumerate(pts):
+            t += max(P["min_segment_s"], float(np.abs(q - now[side]).max()) / P["between_picks_rad_s"])
+            now[side] = q
+            if i < len(pts) - 1 or last == "home":
+                out.append(dict(pick=ref["pick"], cube=ref["cube"], goal_bin=ref["goal_bin"], arm=side, name=last if i == len(pts) - 1 else "via", t=round(t, 3), hand="open", joints=tidy(a, q)))
+
+    prev = None
     for k in sorted({w["pick"] for w in wps}):
         ws = [w for w in wps if w["pick"] == k]
-        boxes = [(np.array(p), HALF + L["cube_clearance_m"]) for c, p in cubes.items() if c != ws[0]["cube"] and c not in moved]
-        ws, b = solve_pick(ws, boxes)
+        side, box = ws[0]["arm"], lambda c: (np.array(cubes[c]), HALF + L["cube_clearance_m"])
+        ws, b = solve_pick(ws, [box(c) for c in cubes if c != ws[0]["cube"] and c not in moved])
+        bad += b
+        standing = [box(c) for c in cubes if c not in moved]
+        q = [np.array([w["joints"][n] for n in A[side].names]) for w in ws]
+        if prev and prev["arm"] != side:                      # the finished arm leaves before the other one comes in
+            travel(prev["arm"], A[prev["arm"]].home, standing, "home", prev)
+        travel(side, q[0], standing, "pre_grasp", ws[0])
+        for w in ws:
+            t += 0 if w is ws[0] else w["t"] - t_old
+            t_old, w["t"] = w["t"], round(t, 3)
+            out.append(w)
+        now[side], prev = q[-1], ws[-1]
         moved.add(ws[0]["cube"])
-        out, bad = out + ws, bad + b
+    travel(prev["arm"], A[prev["arm"]].home, [], "home", prev)
     wps[:] = out
     return bad
 
@@ -162,6 +213,7 @@ def convert(job):
         bad = check(out["waypoints"], out["cubes"])
         out["qa"] = dict(accepted=not bad, problems=bad)
         out["hand_joints"] = {s: a.grip_joints for s, a in arms().items()}
+        out["home_joints"] = {n: round(float(v), 4) for a in arms().values() for n, v in zip(a.names, a.home)}
     d = ROOT / "data/waypoints" / (kind if plan["split"] == "train" else "test_layouts")
     d.mkdir(parents=True, exist_ok=True)
     (d / f.name).write_text(json.dumps(out, indent=1))

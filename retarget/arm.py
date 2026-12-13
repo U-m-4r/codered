@@ -61,111 +61,119 @@ class Robot:
         return (m, fr) if frames else m
 
 
-TIP = {"index": 0.040, "middle": 0.047, "thumb": 0.033}      # fingertip distance beyond its last joint (from the mesh)
-
-
 class Hand:
-    """Precision grip between thumb and index+middle fingertips."""
+    """The real hand: six motors per hand, each fingertip joint mechanically linked to its knuckle.
+    Shapes and couplings come from the robot's own USD (configs/hand_<robot>.json)."""
 
     def __init__(self, robot, side):
-        self.r, self.side, self.S = robot, side, side[0].upper()
-        self.link = f"{side}_hand_pitch_link"
-        self.home = np.linalg.inv(robot.fk(self.link, {}))
-        s = self.S
-        self.names = [f"{s}_index_proximal_joint", f"{s}_index_intermediate_joint", f"{s}_thumb_proximal_yaw_joint",
-                      f"{s}_thumb_proximal_pitch_joint", f"{s}_thumb_distal_joint"]
-        self.lim = np.array([robot.joints[n]["lim"] for n in self.names])
+        d = json.loads((ROOT / f"configs/hand_{robot.name}.json").read_text())
+        self.r, self.S, self.link = robot, side[0].upper(), f"{side}_hand_pitch_link"
+        self.home, self.coupled = np.linalg.inv(robot.fk(self.link, {})), d["coupled"]
+        self.hulls = {k: np.array(v) for k, v in d["hulls"].items() if k == self.link or k.startswith(self.S + "_")}
 
-    def tips(self, v):
-        q = dict(zip(self.names, v))
-        q[f"{self.S}_middle_proximal_joint"], q[f"{self.S}_middle_intermediate_joint"] = v[0], v[1]
-        f = lambda l, d: (self.home @ self.r.fk(f"{self.S}_{l}_link", q) @ np.array([d, 0, 0, 1]))[:3]
-        return (f("index_intermediate", TIP["index"]) + f("middle_intermediate", TIP["middle"])) / 2, f("thumb_distal", TIP["thumb"])
+    def joints(self, finger, yaw, pitch):
+        """All 11 finger joints from the three numbers a grip uses."""
+        q = {f"{self.S}_{f}_proximal_joint": finger for f in ("index", "middle", "ring", "pinky")}
+        q.update({f"{self.S}_thumb_proximal_yaw_joint": yaw, f"{self.S}_thumb_proximal_pitch_joint": pitch})
+        q.update({k: q[ref] * ratio for k, (ref, ratio) in self.coupled.items() if k.startswith(self.S + "_")})
+        return {k: round(float(v), 4) for k, v in q.items()}
 
-    def points(self, v):
-        """Points on the surface of the palm, fingers and thumb in the hand link's frame, for clearance checks."""
-        s, q = self.S, dict(zip(self.names, v))
-        for f in ("middle", "ring", "pinky"):
-            q[f"{s}_{f}_proximal_joint"], q[f"{s}_{f}_intermediate_joint"] = v[0], v[1]
+    def points(self, q):
         out = []
-        for l, (a, b) in json.loads((ROOT / f"configs/hand_bounds_{self.r.name}.json").read_text()).items():
-            if l == self.link or (l.startswith(s + "_") and l in self.r.by_child):
-                n = 4 if l == self.link else 3
-                g = np.array(np.meshgrid(*[np.linspace(a[i], b[i], n if i == int(np.argmax(np.subtract(b, a))) else 2) for i in range(3)])).reshape(3, -1)
-                m = self.home @ self.r.fk(l, q)
-                out.append((m[:3, :3] @ g).T + m[:3, 3])
+        for l, v in self.hulls.items():
+            m = np.eye(4) if l == self.link else self.home @ self.r.fk(l, q)
+            out.append((m[:3, :3] @ v.T).T + m[:3, 3])
         return np.vstack(out)
-
-    def solve_grip(self, width, centre_weight=0.0):
-        """Finger joints that put the fingertips `width` apart, as far from the palm as possible.
-        centre_weight pulls the grip from the thumb side toward the middle of the palm.
-        -> joints, grip centre and grip axis (fingers -> thumb) in the hand link's frame."""
-        from scipy.optimize import minimize
-        best = None
-        for seed in range(12):
-            v0 = self.lim[:, 0] + np.random.default_rng(seed).random(5) * (self.lim[:, 1] - self.lim[:, 0])
-
-            def cost(v):
-                a, b = self.tips(v)
-                n = b - a
-                return 400 * (np.linalg.norm(n) - width) ** 2 * 10 + 60 * n[2] ** 2 + 2 * (a[2] + b[2]) + centre_weight * abs(a[0] + b[0])   # -z is toward the fingertips
-            s = minimize(cost, v0, bounds=self.lim, method="L-BFGS-B")
-            if best is None or s.fun < best.fun:
-                best = s
-        a, b = self.tips(best.x)
-        return dict(zip(self.names, best.x.round(4).tolist())), (a + b) / 2, (b - a) / np.linalg.norm(b - a)
 
 
 class Arm:
-    """IK for one arm. The waist and legs stay still (the standing controller owns them)."""
+    """IK for one arm. The waist and legs stay still (the standing controller owns them).
+    The grip is given in the hand link's frame: its centre, its axis (fingers to thumb) and which way is down."""
 
-    def __init__(self, robot, side, grip_centre, grip_axis, hand_points=None, floor=None):
+    def __init__(self, robot, side, grip_centre, grip_axis, grip_down, hand_points=None, floor=None, inward_deg=None):
         self.r, self.side, self.link = robot, side, f"{side}_hand_pitch_link"
-        self.names = [j["name"] for j in robot.chain(self.link) if j["moves"] and j["name"].startswith(side)]
+        chain = robot.chain(self.link)
+        self.names = [j["name"] for j in chain if j["moves"] and j["name"].startswith(side)]
         lim = np.array([robot.joints[n]["lim"] for n in self.names])
         m = np.radians(3)                                     # stay off the hard limits
         self.lo, self.hi = lim[:, 0] + m, lim[:, 1] - m
-        self.c, self.n = np.append(grip_centre, 1.0), np.asarray(grip_axis)
+        if inward_deg is not None:                            # the torso is in the way of the upper arm
+            i = self.names.index(f"{side}_shoulder_roll_joint")
+            if side == "left":
+                self.lo[i] = -np.radians(inward_deg)
+            else:
+                self.hi[i] = np.radians(inward_deg)
+        self.c, self.n, self.d = np.append(grip_centre, 1.0), np.asarray(grip_axis), np.asarray(grip_down)
         self.hand = None if hand_points is None else np.c_[hand_points, np.ones(len(hand_points))]
         self.floor = floor                                    # no part of the hand may go below this height
         self.rest = np.array([-np.pi / 2 if "elbow" in n else 0.0 for n in self.names])
+        self.pre, self.K, acc = [], [], robot.base.copy()     # constant part before each joint; joint axis as a cross-product matrix
+        for j in chain:
+            acc = acc @ j["A"]
+            if j["name"] in self.names:
+                x, y, z = j["ax"]
+                self.pre.append(acc)
+                self.K.append(np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]]))
+                acc = np.eye(4)
+            acc = acc @ j["B"]
+        self.post = acc
+
+    def links(self, V):
+        """Hand link pose for a batch of joint vectors (k, 7) -> (k, 4, 4)."""
+        V = np.atleast_2d(V)
+        m = np.broadcast_to(np.eye(4), (len(V), 4, 4))
+        for i, (A, K) in enumerate(zip(self.pre, self.K)):
+            s, c = np.sin(V[:, i])[:, None, None], np.cos(V[:, i])[:, None, None]
+            r = np.zeros((len(V), 4, 4))
+            r[:, :3, :3] = np.eye(3) + s * K + (1 - c) * (K @ K)
+            r[:, 3, 3] = 1
+            m = m @ A @ r
+        return m @ self.post
 
     def pose(self, v):
-        m = self.r.fk(self.link, dict(zip(self.names, v)))
-        return (m @ self.c)[:3], m[:3, :3] @ self.n, -m[:3, 2], m          # grip centre, grip axis, finger direction, link pose
+        m = self.links(v)[0]
+        return (m @ self.c)[:3], m[:3, :3] @ self.n, m[:3, :3] @ self.d, m          # grip centre, grip axis, grip's own "down", link pose
 
     def lowest(self, v):
-        return float((self.pose(v)[3] @ self.hand.T)[2].min())
+        return float((self.pose(v)[3][2] @ self.hand.T).min())
+
+    @staticmethod
+    def _inside(p, box):
+        return np.clip((np.asarray(box[1]) - np.abs(p - np.asarray(box[0]))).min(-1), 0, None).max(-1)
 
     def inside(self, v, box):
         """How deep the hand reaches into a box (0 = clear)."""
-        p = (self.pose(v)[3] @ self.hand.T)[:3].T
-        return float(np.clip((np.asarray(box[1]) - np.abs(p - box[0])).min(1), 0, None).max())
+        return float(self._inside((self.pose(v)[3] @ self.hand.T)[:3].T, box))
 
     def ik(self, target, max_tilt_deg, start=None, align=False, floor=None, obstacles=(), only_start=False):
-        """Put the grip centre on `target` with a level grip and fingers within max_tilt of straight down.
+        """Put the grip centre on `target` with a level grip, leaning at most max_tilt from the grip's designed angle.
         align=True also lines the grip up with the cube's faces (cubes stand square to the table).
         floor: the hand must stay above this height. obstacles: (centre, half size) boxes the hand must not enter.
         -> joints, position error (m), tilt (deg), grip-axis slope (deg)."""
         from scipy.optimize import least_squares
         ct, floor = np.cos(np.radians(max_tilt_deg)), self.floor if floor is None else floor
+        ref = self.rest if start is None else start
 
-        def res(v):
-            p, n, d, m = self.pose(v)
-            low = 0.0 if self.hand is None else max(0.0, floor - (m[2] @ self.hand.T).min())
-            return np.r_[low * 100, [self.inside(v, o) * 100 for o in obstacles], (p - target) * 100, n[2] * 4, 4 * n[0] * n[1] if align else 0.0, max(0.0, ct - (-d[2])) * 12, (v - (self.rest if start is None else start)) * 0.02]
+        def many(V):
+            m = self.links(V)
+            p, n, d = (m @ self.c)[:, :3], m[:, :3, :3] @ self.n, m[:, :3, :3] @ self.d
+            out = [(p - target) * 100, n[:, 2:3] * 4, (4 * n[:, 0] * n[:, 1] if align else 0 * p[:, 0])[:, None],
+                   np.maximum(0, ct + d[:, 2:3]) * 12, (V - ref) * 0.02]
+            if self.hand is not None:
+                h = np.swapaxes(m[:, :3] @ self.hand.T, 1, 2)
+                out += [np.maximum(0, floor - h[:, :, 2].min(1))[:, None] * 100] + [self._inside(h, o)[:, None] * 100 for o in obstacles]
+            return np.concatenate(out, 1)
+
+        def jac(v):
+            E = np.vstack([v, v + np.eye(len(v)) * 1e-6])
+            r = many(E)
+            return ((r[1:] - r[0]) / 1e-6).T
         best = None
         seeds = [start] if start is not None else []
-        seeds += [] if only_start else [self.rest, self.rest * 1.1 + np.array([-.4, (-.3 if self.side == "right" else .3), 0, 0, 0, 0, 0]),
-                  np.array([-.6, (-.5 if self.side == "right" else .5), 0, -1.2, 1.3 if self.side == "right" else -1.3, 0, 0]),
-                  np.array([-.6, (-.5 if self.side == "right" else .5), 0, -1.2, -1.3 if self.side == "right" else 1.3, 0, 0])]
+        seeds += [] if only_start else [self.rest]
         for s0 in seeds:
-            s = least_squares(res, np.clip(s0, self.lo + 1e-4, self.hi - 1e-4), bounds=(self.lo, self.hi), max_nfev=40)
+            s = least_squares(lambda v: many(v[None])[0], np.clip(s0, self.lo + 1e-4, self.hi - 1e-4), jac, bounds=(self.lo, self.hi), max_nfev=40)
             if best is None or s.cost < best.cost:
                 best = s
-            p, n, d, _ = self.pose(best.x)
-            clear = self.hand is None or (self.lowest(best.x) > floor - 0.002 and all(self.inside(best.x, o) < 0.002 for o in obstacles))
-            if clear and np.linalg.norm(p - target) < 0.004 and abs(n[2]) < 0.1 and -d[2] > ct - 0.02:
-                break
         p, n, d, _ = self.pose(best.x)
         return best.x, float(np.linalg.norm(p - target)), float(np.degrees(np.arccos(np.clip(-d[2], -1, 1)))), float(np.degrees(np.arcsin(abs(np.clip(n[2], -1, 1)))))

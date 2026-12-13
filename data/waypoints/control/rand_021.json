@@ -4,7 +4,7 @@
  "kind": "control",
  "layout_id": "rand_021",
  "split": "train",
- "retarget_config": "da515b08",
+ "retarget_config": "af831d7b",
  "robot": "gr1t2",
  "frame": "robot: x forward, y left, z up, metres, origin on the floor under the pelvis",
  "table_to_robot": [
@@ -12,13 +12,13 @@
    0.0,
    0.0063,
    0.0,
-   0.181
+   0.165
   ],
   [
-   0.010000000000000009,
+   0.008500000000000008,
    0.0,
    0.0,
-   -0.3
+   -0.255
   ],
   [
    0.0,
@@ -35,35 +35,35 @@
  ],
  "cubes": {
   "red": [
-   0.3277,
-   0.0102,
+   0.3117,
+   0.0087,
    1.0215
   ],
   "green": [
-   0.2352,
-   0.1846,
+   0.2192,
+   0.1569,
    1.0215
   ],
   "blue": [
-   0.3766,
-   0.0984,
+   0.3606,
+   0.0836,
    1.0215
   ]
  },
  "bins": {
   "red": [
-   0.531,
-   0.1931,
+   0.515,
+   0.1641,
    0.994
   ],
   "green": [
-   0.5364,
-   -0.1864,
+   0.5204,
+   -0.1584,
    0.994
   ],
   "blue": [
-   0.5349,
-   -0.0012,
+   0.5189,
+   -0.001,
    0.994
   ]
  },
@@ -74,28 +74,58 @@
    "goal_bin": "red",
    "arm": "left",
    "name": "pre_grasp",
-   "t": 0.866,
+   "t": 1.648,
    "grip_xyz": [
-    0.3277,
-    0.0102,
-    1.129
+    0.3117,
+    0.0087,
+    1.1215
    ],
    "hand": "open",
    "joints": {
-    "left_shoulder_pitch_joint": 0.0087,
-    "left_shoulder_roll_joint": 0.0263,
-    "left_shoulder_yaw_joint": -0.7143,
-    "left_elbow_pitch_joint": -1.8647,
-    "left_wrist_yaw_joint": 0.8099,
-    "left_wrist_roll_joint": 0.9076,
-    "left_wrist_pitch_joint": 0.3665
+    "left_shoulder_pitch_joint": -0.7775,
+    "left_shoulder_roll_joint": 0.5102,
+    "left_shoulder_yaw_joint": -0.8961,
+    "left_elbow_pitch_joint": -1.7531,
+    "left_wrist_yaw_joint": -1.0971,
+    "left_wrist_roll_joint": -0.5279,
+    "left_wrist_pitch_joint": -0.1324
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 53.5,
+    "tilt_deg": 2.5,
     "grip_slope_deg": 0.0,
     "grip_yaw_deg": 90.0,
-    "hand_above_table_mm": 62.8
+    "hand_above_table_mm": 110.0
+   }
+  },
+  {
+   "pick": 1,
+   "cube": "red",
+   "goal_bin": "red",
+   "arm": "left",
+   "name": "descend",
+   "t": 2.148,
+   "grip_xyz": [
+    0.3117,
+    0.0087,
+    1.0615
+   ],
+   "hand": "open",
+   "joints": {
+    "left_shoulder_pitch_joint": -0.6443,
+    "left_shoulder_roll_joint": 0.4193,
+    "left_shoulder_yaw_joint": -0.9071,
+    "left_elbow_pitch_joint": -1.6069,
+    "left_wrist_yaw_joint": -1.2508,
+    "left_wrist_roll_joint": -0.4028,
+    "left_wrist_pitch_joint": -0.2079
+   },
+   "check": {
+    "position_error_mm": 0.0,
+    "tilt_deg": 5.2,
+    "grip_slope_deg": 0.0,
+    "grip_yaw_deg": 90.0,
+    "hand_above_table_mm": 49.8
    }
   },
   {
@@ -104,28 +134,28 @@
    "goal_bin": "red",
    "arm": "left",
    "name": "grasp",
-   "t": 1.433,
+   "t": 2.648,
    "grip_xyz": [
-    0.3277,
-    0.0102,
-    1.029
+    0.3117,
+    0.0087,
+    1.0215
    ],
    "hand": "open",
    "joints": {
-    "left_shoulder_pitch_joint": -0.0204,
-    "left_shoulder_roll_joint": 0.0203,
-    "left_shoulder_yaw_joint": -0.6088,
-    "left_elbow_pitch_joint": -1.6363,
-    "left_wrist_yaw_joint": 1.0072,
-    "left_wrist_roll_joint": 0.9076,
-    "left_wrist_pitch_joint": 0.5576
+    "left_shoulder_pitch_joint": -0.6111,
+    "left_shoulder_roll_joint": 0.3785,
+    "left_shoulder_yaw_joint": -0.9436,
+    "left_elbow_pitch_joint": -1.4738,
+    "left_wrist_yaw_joint": -1.2688,
+    "left_wrist_roll_joint": -0.2949,
+    "left_wrist_pitch_joint": -0.2189
    },
    "check": {
-    "position_error_mm": 1.8,
-    "tilt_deg": 35.7,
-    "grip_slope_deg": 5.0,
-    "grip_yaw_deg": 88.0,
-    "hand_above_table_mm": 1.3
+    "position_error_mm": 0.0,
+    "tilt_deg": 7.5,
+    "grip_slope_deg": 0.0,
+    "grip_yaw_deg": 90.0,
+    "hand_above_table_mm": 9.6
    }
   },
   {
@@ -134,28 +164,58 @@
    "goal_bin": "red",
    "arm": "left",
    "name": "close",
-   "t": 2.033,
+   "t": 3.348,
    "grip_xyz": [
-    0.3277,
-    0.0102,
-    1.029
+    0.3117,
+    0.0087,
+    1.0215
    ],
    "hand": "closed",
    "joints": {
-    "left_shoulder_pitch_joint": -0.0205,
-    "left_shoulder_roll_joint": 0.0204,
-    "left_shoulder_yaw_joint": -0.6088,
-    "left_elbow_pitch_joint": -1.6363,
-    "left_wrist_yaw_joint": 1.0074,
-    "left_wrist_roll_joint": 0.9076,
-    "left_wrist_pitch_joint": 0.5576
+    "left_shoulder_pitch_joint": -0.6111,
+    "left_shoulder_roll_joint": 0.3785,
+    "left_shoulder_yaw_joint": -0.9436,
+    "left_elbow_pitch_joint": -1.4737,
+    "left_wrist_yaw_joint": -1.2688,
+    "left_wrist_roll_joint": -0.2949,
+    "left_wrist_pitch_joint": -0.2189
    },
    "check": {
-    "position_error_mm": 1.8,
-    "tilt_deg": 35.7,
-    "grip_slope_deg": 5.0,
-    "grip_yaw_deg": 88.0,
-    "hand_above_table_mm": 1.3
+    "position_error_mm": 0.0,
+    "tilt_deg": 7.5,
+    "grip_slope_deg": 0.0,
+    "grip_yaw_deg": 90.0,
+    "hand_above_table_mm": 9.6
+   }
+  },
+  {
+   "pick": 1,
+   "cube": "red",
+   "goal_bin": "red",
+   "arm": "left",
+   "name": "raise",
+   "t": 3.848,
+   "grip_xyz": [
+    0.3117,
+    0.0087,
+    1.0615
+   ],
+   "hand": "closed",
+   "joints": {
+    "left_shoulder_pitch_joint": -0.6726,
+    "left_shoulder_roll_joint": 0.4351,
+    "left_shoulder_yaw_joint": -0.9104,
+    "left_elbow_pitch_joint": -1.5756,
+    "left_wrist_yaw_joint": -1.2383,
+    "left_wrist_roll_joint": -0.3454,
+    "left_wrist_pitch_joint": -0.3025
+   },
+   "check": {
+    "position_error_mm": 0.0,
+    "tilt_deg": 6.0,
+    "grip_slope_deg": 0.0,
+    "grip_yaw_deg": 84.9,
+    "hand_above_table_mm": 49.7
    }
   },
   {
@@ -164,28 +224,28 @@
    "goal_bin": "red",
    "arm": "left",
    "name": "lift",
-   "t": 3.033,
+   "t": 4.515,
    "grip_xyz": [
-    0.3277,
-    0.0102,
-    1.169
+    0.3117,
+    0.0087,
+    1.1615
    ],
    "hand": "closed",
    "joints": {
-    "left_shoulder_pitch_joint": -0.0595,
-    "left_shoulder_roll_joint": 0.1688,
-    "left_shoulder_yaw_joint": -0.6452,
-    "left_elbow_pitch_joint": -1.9027,
-    "left_wrist_yaw_joint": 0.8718,
-    "left_wrist_roll_joint": 0.5922,
-    "left_wrist_pitch_joint": 0.4365
+    "left_shoulder_pitch_joint": -0.9287,
+    "left_shoulder_roll_joint": 0.603,
+    "left_shoulder_yaw_joint": -0.9215,
+    "left_elbow_pitch_joint": -1.8093,
+    "left_wrist_yaw_joint": -0.8976,
+    "left_wrist_roll_joint": -0.5598,
+    "left_wrist_pitch_joint": -0.0482
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 64.8,
+    "tilt_deg": 1.6,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 75.8,
-    "hand_above_table_mm": 87.3
+    "grip_yaw_deg": 89.7,
+    "hand_above_table_mm": 150.1
    }
   },
   {
@@ -194,28 +254,28 @@
    "goal_bin": "red",
    "arm": "left",
    "name": "carry",
-   "t": 3.2,
+   "t": 4.681,
    "grip_xyz": [
-    0.3531,
-    0.0331,
-    1.169
+    0.3371,
+    0.0281,
+    1.1615
    ],
    "hand": "closed",
    "joints": {
-    "left_shoulder_pitch_joint": -0.083,
-    "left_shoulder_roll_joint": 0.1569,
-    "left_shoulder_yaw_joint": -0.568,
-    "left_elbow_pitch_joint": -1.8681,
-    "left_wrist_yaw_joint": 0.8811,
-    "left_wrist_roll_joint": 0.6144,
-    "left_wrist_pitch_joint": 0.419
+    "left_shoulder_pitch_joint": -0.9127,
+    "left_shoulder_roll_joint": 0.637,
+    "left_shoulder_yaw_joint": -0.8917,
+    "left_elbow_pitch_joint": -1.7654,
+    "left_wrist_yaw_joint": -0.9081,
+    "left_wrist_roll_joint": -0.5463,
+    "left_wrist_pitch_joint": -0.0249
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 64.8,
+    "tilt_deg": 0.3,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 81.4,
-    "hand_above_table_mm": 87.3
+    "grip_yaw_deg": 95.4,
+    "hand_above_table_mm": 150.3
    }
   },
   {
@@ -224,28 +284,28 @@
    "goal_bin": "red",
    "arm": "left",
    "name": "carry",
-   "t": 3.366,
+   "t": 4.848,
    "grip_xyz": [
-    0.3785,
-    0.0559,
-    1.169
+    0.3625,
+    0.0476,
+    1.1615
    ],
    "hand": "closed",
    "joints": {
-    "left_shoulder_pitch_joint": -0.1185,
-    "left_shoulder_roll_joint": 0.1444,
-    "left_shoulder_yaw_joint": -0.4903,
-    "left_elbow_pitch_joint": -1.8228,
-    "left_wrist_yaw_joint": 0.8912,
-    "left_wrist_roll_joint": 0.6362,
-    "left_wrist_pitch_joint": 0.4034
+    "left_shoulder_pitch_joint": -0.9034,
+    "left_shoulder_roll_joint": 0.6616,
+    "left_shoulder_yaw_joint": -0.866,
+    "left_elbow_pitch_joint": -1.7122,
+    "left_wrist_yaw_joint": -0.9229,
+    "left_wrist_roll_joint": -0.5318,
+    "left_wrist_pitch_joint": 0.0006
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 64.6,
+    "tilt_deg": 1.5,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 86.7,
-    "hand_above_table_mm": 87.5
+    "grip_yaw_deg": 100.9,
+    "hand_above_table_mm": 150.4
    }
   },
   {
@@ -254,28 +314,28 @@
    "goal_bin": "red",
    "arm": "left",
    "name": "carry",
-   "t": 3.533,
+   "t": 5.014,
    "grip_xyz": [
-    0.4039,
-    0.0788,
-    1.169
+    0.3879,
+    0.067,
+    1.1615
    ],
    "hand": "closed",
    "joints": {
-    "left_shoulder_pitch_joint": -0.1647,
-    "left_shoulder_roll_joint": 0.1339,
-    "left_shoulder_yaw_joint": -0.4122,
-    "left_elbow_pitch_joint": -1.7671,
-    "left_wrist_yaw_joint": 0.9025,
-    "left_wrist_roll_joint": 0.6571,
-    "left_wrist_pitch_joint": 0.3898
+    "left_shoulder_pitch_joint": -0.9016,
+    "left_shoulder_roll_joint": 0.6766,
+    "left_shoulder_yaw_joint": -0.8451,
+    "left_elbow_pitch_joint": -1.6489,
+    "left_wrist_yaw_joint": -0.9421,
+    "left_wrist_roll_joint": -0.5166,
+    "left_wrist_pitch_joint": 0.0276
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 64.3,
+    "tilt_deg": 3.5,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 91.7,
-    "hand_above_table_mm": 87.8
+    "grip_yaw_deg": 106.3,
+    "hand_above_table_mm": 150.7
    }
   },
   {
@@ -284,28 +344,28 @@
    "goal_bin": "red",
    "arm": "left",
    "name": "carry",
-   "t": 3.699,
+   "t": 5.181,
    "grip_xyz": [
-    0.4293,
-    0.1016,
-    1.169
+    0.4133,
+    0.0864,
+    1.1615
    ],
    "hand": "closed",
    "joints": {
-    "left_shoulder_pitch_joint": -0.2213,
-    "left_shoulder_roll_joint": 0.127,
-    "left_shoulder_yaw_joint": -0.3343,
-    "left_elbow_pitch_joint": -1.7006,
-    "left_wrist_yaw_joint": 0.9153,
-    "left_wrist_roll_joint": 0.6768,
-    "left_wrist_pitch_joint": 0.3787
+    "left_shoulder_pitch_joint": -0.9074,
+    "left_shoulder_roll_joint": 0.6829,
+    "left_shoulder_yaw_joint": -0.8289,
+    "left_elbow_pitch_joint": -1.5752,
+    "left_wrist_yaw_joint": -0.9656,
+    "left_wrist_roll_joint": -0.5002,
+    "left_wrist_pitch_joint": 0.0552
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 63.8,
+    "tilt_deg": 5.7,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 96.4,
-    "hand_above_table_mm": 88.5
+    "grip_yaw_deg": 111.6,
+    "hand_above_table_mm": 151.0
    }
   },
   {
@@ -314,28 +374,28 @@
    "goal_bin": "red",
    "arm": "left",
    "name": "carry",
-   "t": 3.866,
+   "t": 5.347,
    "grip_xyz": [
-    0.4548,
-    0.1245,
-    1.169
+    0.4388,
+    0.1058,
+    1.1615
    ],
    "hand": "closed",
    "joints": {
-    "left_shoulder_pitch_joint": -0.2873,
-    "left_shoulder_roll_joint": 0.125,
-    "left_shoulder_yaw_joint": -0.2567,
-    "left_elbow_pitch_joint": -1.6223,
-    "left_wrist_yaw_joint": 0.9298,
-    "left_wrist_roll_joint": 0.6948,
-    "left_wrist_pitch_joint": 0.3701
+    "left_shoulder_pitch_joint": -0.921,
+    "left_shoulder_roll_joint": 0.6804,
+    "left_shoulder_yaw_joint": -0.8175,
+    "left_elbow_pitch_joint": -1.4894,
+    "left_wrist_yaw_joint": -0.9937,
+    "left_wrist_roll_joint": -0.4818,
+    "left_wrist_pitch_joint": 0.083
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 63.0,
+    "tilt_deg": 8.1,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 100.8,
-    "hand_above_table_mm": 89.5
+    "grip_yaw_deg": 116.7,
+    "hand_above_table_mm": 151.4
    }
   },
   {
@@ -344,28 +404,28 @@
    "goal_bin": "red",
    "arm": "left",
    "name": "carry",
-   "t": 4.032,
+   "t": 5.514,
    "grip_xyz": [
-    0.4802,
-    0.1474,
-    1.169
+    0.4642,
+    0.1252,
+    1.1615
    ],
    "hand": "closed",
    "joints": {
-    "left_shoulder_pitch_joint": -0.3615,
-    "left_shoulder_roll_joint": 0.1289,
-    "left_shoulder_yaw_joint": -0.1804,
-    "left_elbow_pitch_joint": -1.532,
-    "left_wrist_yaw_joint": 0.946,
-    "left_wrist_roll_joint": 0.7105,
-    "left_wrist_pitch_joint": 0.3641
+    "left_shoulder_pitch_joint": -0.9424,
+    "left_shoulder_roll_joint": 0.6699,
+    "left_shoulder_yaw_joint": -0.8108,
+    "left_elbow_pitch_joint": -1.3912,
+    "left_wrist_yaw_joint": -1.0261,
+    "left_wrist_roll_joint": -0.4604,
+    "left_wrist_pitch_joint": 0.1101
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 61.8,
+    "tilt_deg": 10.9,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 104.8,
-    "hand_above_table_mm": 91.0
+    "grip_yaw_deg": 121.7,
+    "hand_above_table_mm": 151.8
    }
   },
   {
@@ -374,28 +434,28 @@
    "goal_bin": "red",
    "arm": "left",
    "name": "carry",
-   "t": 4.199,
+   "t": 5.68,
    "grip_xyz": [
-    0.5056,
-    0.1702,
-    1.169
+    0.4896,
+    0.1447,
+    1.1615
    ],
    "hand": "closed",
    "joints": {
-    "left_shoulder_pitch_joint": -0.4441,
-    "left_shoulder_roll_joint": 0.1389,
-    "left_shoulder_yaw_joint": -0.1055,
-    "left_elbow_pitch_joint": -1.4273,
-    "left_wrist_yaw_joint": 0.9638,
-    "left_wrist_roll_joint": 0.7234,
-    "left_wrist_pitch_joint": 0.3605
+    "left_shoulder_pitch_joint": -0.975,
+    "left_shoulder_roll_joint": 0.648,
+    "left_shoulder_yaw_joint": -0.7948,
+    "left_elbow_pitch_joint": -1.2666,
+    "left_wrist_yaw_joint": -1.0417,
+    "left_wrist_roll_joint": -0.444,
+    "left_wrist_pitch_joint": 0.1221
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 60.3,
+    "tilt_deg": 12.0,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 108.6,
-    "hand_above_table_mm": 93.0
+    "grip_yaw_deg": 126.8,
+    "hand_above_table_mm": 152.0
    }
   },
   {
@@ -404,28 +464,28 @@
    "goal_bin": "red",
    "arm": "left",
    "name": "carry",
-   "t": 4.365,
+   "t": 5.847,
    "grip_xyz": [
-    0.531,
-    0.1931,
-    1.169
+    0.515,
+    0.1641,
+    1.1615
    ],
    "hand": "closed",
    "joints": {
-    "left_shoulder_pitch_joint": -0.5358,
-    "left_shoulder_roll_joint": 0.1554,
-    "left_shoulder_yaw_joint": -0.0317,
-    "left_elbow_pitch_joint": -1.3048,
-    "left_wrist_yaw_joint": 0.983,
-    "left_wrist_roll_joint": 0.7323,
-    "left_wrist_pitch_joint": 0.3588
+    "left_shoulder_pitch_joint": -1.0206,
+    "left_shoulder_roll_joint": 0.615,
+    "left_shoulder_yaw_joint": -0.7723,
+    "left_elbow_pitch_joint": -1.1137,
+    "left_wrist_yaw_joint": -1.0479,
+    "left_wrist_roll_joint": -0.427,
+    "left_wrist_pitch_joint": 0.1218
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 58.4,
+    "tilt_deg": 12.0,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 112.2,
-    "hand_above_table_mm": 95.6
+    "grip_yaw_deg": 132.1,
+    "hand_above_table_mm": 152.0
    }
   },
   {
@@ -434,28 +494,28 @@
    "goal_bin": "red",
    "arm": "left",
    "name": "lower",
-   "t": 4.999,
+   "t": 6.481,
    "grip_xyz": [
-    0.531,
-    0.1931,
-    1.119
+    0.515,
+    0.1641,
+    1.1115
    ],
    "hand": "closed",
    "joints": {
-    "left_shoulder_pitch_joint": -0.5329,
-    "left_shoulder_roll_joint": 0.1239,
-    "left_shoulder_yaw_joint": -0.01,
-    "left_elbow_pitch_joint": -1.2014,
-    "left_wrist_yaw_joint": 1.0109,
-    "left_wrist_roll_joint": 0.7492,
-    "left_wrist_pitch_joint": 0.3842
+    "left_shoulder_pitch_joint": -0.964,
+    "left_shoulder_roll_joint": 0.5342,
+    "left_shoulder_yaw_joint": -0.7757,
+    "left_elbow_pitch_joint": -1.0035,
+    "left_wrist_yaw_joint": -1.0516,
+    "left_wrist_roll_joint": -0.3495,
+    "left_wrist_pitch_joint": 0.1558
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 50.3,
+    "tilt_deg": 8.4,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 113.1,
-    "hand_above_table_mm": 58.0
+    "grip_yaw_deg": 134.5,
+    "hand_above_table_mm": 101.4
    }
   },
   {
@@ -464,28 +524,28 @@
    "goal_bin": "red",
    "arm": "left",
    "name": "release",
-   "t": 5.599,
+   "t": 7.181,
    "grip_xyz": [
-    0.531,
-    0.1931,
-    1.119
+    0.515,
+    0.1641,
+    1.1115
    ],
    "hand": "open",
    "joints": {
-    "left_shoulder_pitch_joint": -0.5329,
-    "left_shoulder_roll_joint": 0.1239,
-    "left_shoulder_yaw_joint": -0.01,
-    "left_elbow_pitch_joint": -1.2014,
-    "left_wrist_yaw_joint": 1.0109,
-    "left_wrist_roll_joint": 0.7492,
-    "left_wrist_pitch_joint": 0.3842
+    "left_shoulder_pitch_joint": -0.964,
+    "left_shoulder_roll_joint": 0.5342,
+    "left_shoulder_yaw_joint": -0.7757,
+    "left_elbow_pitch_joint": -1.0035,
+    "left_wrist_yaw_joint": -1.0516,
+    "left_wrist_roll_joint": -0.3495,
+    "left_wrist_pitch_joint": 0.1558
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 50.3,
+    "tilt_deg": 8.4,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 113.1,
-    "hand_above_table_mm": 58.0
+    "grip_yaw_deg": 134.5,
+    "hand_above_table_mm": 101.4
    }
   },
   {
@@ -494,28 +554,28 @@
    "goal_bin": "red",
    "arm": "left",
    "name": "retreat",
-   "t": 6.233,
+   "t": 7.815,
    "grip_xyz": [
-    0.531,
-    0.1931,
-    1.169
+    0.515,
+    0.1641,
+    1.1615
    ],
    "hand": "open",
    "joints": {
-    "left_shoulder_pitch_joint": -0.5371,
-    "left_shoulder_roll_joint": 0.157,
-    "left_shoulder_yaw_joint": -0.0319,
-    "left_elbow_pitch_joint": -1.3063,
-    "left_wrist_yaw_joint": 0.9837,
-    "left_wrist_roll_joint": 0.7378,
-    "left_wrist_pitch_joint": 0.3656
+    "left_shoulder_pitch_joint": -1.0207,
+    "left_shoulder_roll_joint": 0.6157,
+    "left_shoulder_yaw_joint": -0.7715,
+    "left_elbow_pitch_joint": -1.1128,
+    "left_wrist_yaw_joint": -1.0472,
+    "left_wrist_roll_joint": -0.4253,
+    "left_wrist_pitch_joint": 0.1174
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 58.1,
+    "tilt_deg": 11.9,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 112.2,
-    "hand_above_table_mm": 96.1
+    "grip_yaw_deg": 131.9,
+    "hand_above_table_mm": 152.0
    }
   },
   {
@@ -524,28 +584,58 @@
    "goal_bin": "blue",
    "arm": "left",
    "name": "pre_grasp",
-   "t": 7.101,
+   "t": 8.315,
    "grip_xyz": [
-    0.3766,
-    0.0984,
-    1.129
+    0.3606,
+    0.0836,
+    1.1215
    ],
    "hand": "open",
    "joints": {
-    "left_shoulder_pitch_joint": -0.159,
-    "left_shoulder_roll_joint": 0.3627,
-    "left_shoulder_yaw_joint": -0.5103,
-    "left_elbow_pitch_joint": -1.8526,
-    "left_wrist_yaw_joint": 1.2116,
-    "left_wrist_roll_joint": 0.9076,
-    "left_wrist_pitch_joint": 0.4653
+    "left_shoulder_pitch_joint": -0.8259,
+    "left_shoulder_roll_joint": 0.7551,
+    "left_shoulder_yaw_joint": -0.8823,
+    "left_elbow_pitch_joint": -1.5795,
+    "left_wrist_yaw_joint": -0.9375,
+    "left_wrist_roll_joint": -0.2697,
+    "left_wrist_pitch_joint": -0.3355
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 46.7,
+    "tilt_deg": 5.4,
     "grip_slope_deg": 0.0,
     "grip_yaw_deg": 90.0,
-    "hand_above_table_mm": 74.0
+    "hand_above_table_mm": 109.7
+   }
+  },
+  {
+   "pick": 2,
+   "cube": "blue",
+   "goal_bin": "blue",
+   "arm": "left",
+   "name": "descend",
+   "t": 8.815,
+   "grip_xyz": [
+    0.3606,
+    0.0836,
+    1.0615
+   ],
+   "hand": "open",
+   "joints": {
+    "left_shoulder_pitch_joint": -0.6745,
+    "left_shoulder_roll_joint": 0.6484,
+    "left_shoulder_yaw_joint": -0.8938,
+    "left_elbow_pitch_joint": -1.4975,
+    "left_wrist_yaw_joint": -1.1696,
+    "left_wrist_roll_joint": -0.1226,
+    "left_wrist_pitch_joint": -0.3034
+   },
+   "check": {
+    "position_error_mm": 0.0,
+    "tilt_deg": 1.1,
+    "grip_slope_deg": 0.0,
+    "grip_yaw_deg": 90.0,
+    "hand_above_table_mm": 50.2
    }
   },
   {
@@ -554,28 +644,28 @@
    "goal_bin": "blue",
    "arm": "left",
    "name": "grasp",
-   "t": 7.668,
+   "t": 9.315,
    "grip_xyz": [
-    0.3766,
-    0.0984,
-    1.029
+    0.3606,
+    0.0836,
+    1.0215
    ],
    "hand": "open",
    "joints": {
-    "left_shoulder_pitch_joint": -0.1866,
-    "left_shoulder_roll_joint": 0.3121,
-    "left_shoulder_yaw_joint": -0.5271,
-    "left_elbow_pitch_joint": -1.5672,
-    "left_wrist_yaw_joint": 1.2797,
-    "left_wrist_roll_joint": 0.89,
-    "left_wrist_pitch_joint": 0.5576
+    "left_shoulder_pitch_joint": -0.6376,
+    "left_shoulder_roll_joint": 0.5762,
+    "left_shoulder_yaw_joint": -0.915,
+    "left_elbow_pitch_joint": -1.3674,
+    "left_wrist_yaw_joint": -1.2162,
+    "left_wrist_roll_joint": -0.0359,
+    "left_wrist_pitch_joint": -0.3175
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 31.6,
+    "tilt_deg": 2.8,
     "grip_slope_deg": 0.0,
     "grip_yaw_deg": 90.0,
-    "hand_above_table_mm": 4.0
+    "hand_above_table_mm": 10.0
    }
   },
   {
@@ -584,28 +674,58 @@
    "goal_bin": "blue",
    "arm": "left",
    "name": "close",
-   "t": 8.268,
+   "t": 10.015,
    "grip_xyz": [
-    0.3766,
-    0.0984,
-    1.029
+    0.3606,
+    0.0836,
+    1.0215
    ],
    "hand": "closed",
    "joints": {
-    "left_shoulder_pitch_joint": -0.1867,
-    "left_shoulder_roll_joint": 0.3122,
-    "left_shoulder_yaw_joint": -0.5273,
-    "left_elbow_pitch_joint": -1.5671,
-    "left_wrist_yaw_joint": 1.28,
-    "left_wrist_roll_joint": 0.89,
-    "left_wrist_pitch_joint": 0.5576
+    "left_shoulder_pitch_joint": -0.6377,
+    "left_shoulder_roll_joint": 0.5762,
+    "left_shoulder_yaw_joint": -0.915,
+    "left_elbow_pitch_joint": -1.3674,
+    "left_wrist_yaw_joint": -1.2162,
+    "left_wrist_roll_joint": -0.0359,
+    "left_wrist_pitch_joint": -0.3175
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 31.6,
+    "tilt_deg": 2.8,
     "grip_slope_deg": 0.0,
     "grip_yaw_deg": 90.0,
-    "hand_above_table_mm": 4.0
+    "hand_above_table_mm": 10.0
+   }
+  },
+  {
+   "pick": 2,
+   "cube": "blue",
+   "goal_bin": "blue",
+   "arm": "left",
+   "name": "raise",
+   "t": 10.515,
+   "grip_xyz": [
+    0.3606,
+    0.0836,
+    1.0615
+   ],
+   "hand": "closed",
+   "joints": {
+    "left_shoulder_pitch_joint": -0.6723,
+    "left_shoulder_roll_joint": 0.6547,
+    "left_shoulder_yaw_joint": -0.8924,
+    "left_elbow_pitch_joint": -1.4858,
+    "left_wrist_yaw_joint": -1.2059,
+    "left_wrist_roll_joint": -0.0504,
+    "left_wrist_pitch_joint": -0.3619
+   },
+   "check": {
+    "position_error_mm": 0.0,
+    "tilt_deg": 0.8,
+    "grip_slope_deg": 0.0,
+    "grip_yaw_deg": 85.6,
+    "hand_above_table_mm": 50.4
    }
   },
   {
@@ -614,28 +734,28 @@
    "goal_bin": "blue",
    "arm": "left",
    "name": "lift",
-   "t": 9.268,
+   "t": 11.181,
    "grip_xyz": [
-    0.3766,
-    0.0984,
-    1.169
+    0.3606,
+    0.0836,
+    1.1615
    ],
    "hand": "closed",
    "joints": {
-    "left_shoulder_pitch_joint": -0.2379,
-    "left_shoulder_roll_joint": 0.5656,
-    "left_shoulder_yaw_joint": -0.5042,
-    "left_elbow_pitch_joint": -1.8533,
-    "left_wrist_yaw_joint": 1.3623,
-    "left_wrist_roll_joint": 0.6365,
-    "left_wrist_pitch_joint": 0.5145
+    "left_shoulder_pitch_joint": -0.8697,
+    "left_shoulder_roll_joint": 0.8307,
+    "left_shoulder_yaw_joint": -0.8497,
+    "left_elbow_pitch_joint": -1.6608,
+    "left_wrist_yaw_joint": -0.9588,
+    "left_wrist_roll_joint": -0.2213,
+    "left_wrist_pitch_joint": -0.3973
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 53.8,
+    "tilt_deg": 1.2,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 76.2,
-    "hand_above_table_mm": 102.4
+    "grip_yaw_deg": 84.1,
+    "hand_above_table_mm": 150.4
    }
   },
   {
@@ -644,27 +764,267 @@
    "goal_bin": "blue",
    "arm": "left",
    "name": "carry",
-   "t": 9.434,
+   "t": 11.348,
    "grip_xyz": [
-    0.3964,
-    0.0859,
-    1.169
+    0.3804,
+    0.073,
+    1.1615
    ],
    "hand": "closed",
    "joints": {
-    "left_shoulder_pitch_joint": -0.3164,
-    "left_shoulder_roll_joint": 0.5088,
-    "left_shoulder_yaw_joint": -0.5122,
-    "left_elbow_pitch_joint": -1.7694,
-    "left_wrist_yaw_joint": 1.3511,
-    "left_wrist_roll_joint": 0.649,
-    "left_wrist_pitch_joint": 0.5038
+    "left_shoulder_pitch_joint": -0.9074,
+    "left_shoulder_roll_joint": 0.7726,
+    "left_shoulder_yaw_joint": -0.8586,
+    "left_elbow_pitch_joint": -1.5912,
+    "left_wrist_yaw_joint": -0.9994,
+    "left_wrist_roll_joint": -0.2114,
+    "left_wrist_pitch_joint": -0.3626
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 54.4,
+    "tilt_deg": 3.9,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 76.9,
+    "grip_yaw_deg": 85.7,
+    "hand_above_table_mm": 150.8
+   }
+  },
+  {
+   "pick": 2,
+   "cube": "blue",
+   "goal_bin": "blue",
+   "arm": "left",
+   "name": "carry",
+   "t": 11.514,
+   "grip_xyz": [
+    0.4002,
+    0.0625,
+    1.1615
+   ],
+   "hand": "closed",
+   "joints": {
+    "left_shoulder_pitch_joint": -0.9453,
+    "left_shoulder_roll_joint": 0.7141,
+    "left_shoulder_yaw_joint": -0.8668,
+    "left_elbow_pitch_joint": -1.5164,
+    "left_wrist_yaw_joint": -1.0391,
+    "left_wrist_roll_joint": -0.2004,
+    "left_wrist_pitch_joint": -0.3275
+   },
+   "check": {
+    "position_error_mm": 0.0,
+    "tilt_deg": 6.5,
+    "grip_slope_deg": 0.0,
+    "grip_yaw_deg": 87.4,
+    "hand_above_table_mm": 151.1
+   }
+  },
+  {
+   "pick": 2,
+   "cube": "blue",
+   "goal_bin": "blue",
+   "arm": "left",
+   "name": "carry",
+   "t": 11.681,
+   "grip_xyz": [
+    0.42,
+    0.0519,
+    1.1615
+   ],
+   "hand": "closed",
+   "joints": {
+    "left_shoulder_pitch_joint": -0.9838,
+    "left_shoulder_roll_joint": 0.6545,
+    "left_shoulder_yaw_joint": -0.8743,
+    "left_elbow_pitch_joint": -1.4358,
+    "left_wrist_yaw_joint": -1.0785,
+    "left_wrist_roll_joint": -0.188,
+    "left_wrist_pitch_joint": -0.2915
+   },
+   "check": {
+    "position_error_mm": 0.0,
+    "tilt_deg": 9.1,
+    "grip_slope_deg": 0.0,
+    "grip_yaw_deg": 89.3,
+    "hand_above_table_mm": 151.5
+   }
+  },
+  {
+   "pick": 2,
+   "cube": "blue",
+   "goal_bin": "blue",
+   "arm": "left",
+   "name": "carry",
+   "t": 11.847,
+   "grip_xyz": [
+    0.4397,
+    0.0413,
+    1.1615
+   ],
+   "hand": "closed",
+   "joints": {
+    "left_shoulder_pitch_joint": -1.023,
+    "left_shoulder_roll_joint": 0.5938,
+    "left_shoulder_yaw_joint": -0.8812,
+    "left_elbow_pitch_joint": -1.3492,
+    "left_wrist_yaw_joint": -1.1175,
+    "left_wrist_roll_joint": -0.1736,
+    "left_wrist_pitch_joint": -0.2543
+   },
+   "check": {
+    "position_error_mm": 0.0,
+    "tilt_deg": 11.6,
+    "grip_slope_deg": 0.0,
+    "grip_yaw_deg": 91.3,
+    "hand_above_table_mm": 151.9
+   }
+  },
+  {
+   "pick": 2,
+   "cube": "blue",
+   "goal_bin": "blue",
+   "arm": "left",
+   "name": "carry",
+   "t": 12.014,
+   "grip_xyz": [
+    0.4595,
+    0.0307,
+    1.1615
+   ],
+   "hand": "closed",
+   "joints": {
+    "left_shoulder_pitch_joint": -1.073,
+    "left_shoulder_roll_joint": 0.524,
+    "left_shoulder_yaw_joint": -0.8761,
+    "left_elbow_pitch_joint": -1.2378,
+    "left_wrist_yaw_joint": -1.1294,
+    "left_wrist_roll_joint": -0.1814,
+    "left_wrist_pitch_joint": -0.2348
+   },
+   "check": {
+    "position_error_mm": 0.0,
+    "tilt_deg": 12.0,
+    "grip_slope_deg": 0.0,
+    "grip_yaw_deg": 94.0,
+    "hand_above_table_mm": 152.0
+   }
+  },
+  {
+   "pick": 2,
+   "cube": "blue",
+   "goal_bin": "blue",
+   "arm": "left",
+   "name": "carry",
+   "t": 12.18,
+   "grip_xyz": [
+    0.4793,
+    0.0202,
+    1.1615
+   ],
+   "hand": "closed",
+   "joints": {
+    "left_shoulder_pitch_joint": -1.1268,
+    "left_shoulder_roll_joint": 0.4506,
+    "left_shoulder_yaw_joint": -0.8663,
+    "left_elbow_pitch_joint": -1.1131,
+    "left_wrist_yaw_joint": -1.1375,
+    "left_wrist_roll_joint": -0.189,
+    "left_wrist_pitch_joint": -0.2157
+   },
+   "check": {
+    "position_error_mm": 0.0,
+    "tilt_deg": 12.0,
+    "grip_slope_deg": 0.0,
+    "grip_yaw_deg": 97.1,
+    "hand_above_table_mm": 152.0
+   }
+  },
+  {
+   "pick": 2,
+   "cube": "blue",
+   "goal_bin": "blue",
+   "arm": "left",
+   "name": "carry",
+   "t": 12.347,
+   "grip_xyz": [
+    0.4991,
+    0.0096,
+    1.1615
+   ],
+   "hand": "closed",
+   "joints": {
+    "left_shoulder_pitch_joint": -1.1855,
+    "left_shoulder_roll_joint": 0.3726,
+    "left_shoulder_yaw_joint": -0.8527,
+    "left_elbow_pitch_joint": -0.9731,
+    "left_wrist_yaw_joint": -1.1457,
+    "left_wrist_roll_joint": -0.1912,
+    "left_wrist_pitch_joint": -0.1936
+   },
+   "check": {
+    "position_error_mm": 0.0,
+    "tilt_deg": 12.0,
+    "grip_slope_deg": 0.0,
+    "grip_yaw_deg": 100.5,
+    "hand_above_table_mm": 152.0
+   }
+  },
+  {
+   "pick": 2,
+   "cube": "blue",
+   "goal_bin": "blue",
+   "arm": "left",
+   "name": "carry",
+   "t": 12.513,
+   "grip_xyz": [
+    0.5189,
+    -0.001,
+    1.1615
+   ],
+   "hand": "closed",
+   "joints": {
+    "left_shoulder_pitch_joint": -1.2525,
+    "left_shoulder_roll_joint": 0.2878,
+    "left_shoulder_yaw_joint": -0.8336,
+    "left_elbow_pitch_joint": -0.8104,
+    "left_wrist_yaw_joint": -1.1534,
+    "left_wrist_roll_joint": -0.1851,
+    "left_wrist_pitch_joint": -0.1688
+   },
+   "check": {
+    "position_error_mm": 0.0,
+    "tilt_deg": 12.0,
+    "grip_slope_deg": 0.0,
+    "grip_yaw_deg": 104.3,
+    "hand_above_table_mm": 152.0
+   }
+  },
+  {
+   "pick": 2,
+   "cube": "blue",
+   "goal_bin": "blue",
+   "arm": "left",
+   "name": "lower",
+   "t": 13.147,
+   "grip_xyz": [
+    0.5189,
+    -0.001,
+    1.1115
+   ],
+   "hand": "closed",
+   "joints": {
+    "left_shoulder_pitch_joint": -1.1987,
+    "left_shoulder_roll_joint": 0.2035,
+    "left_shoulder_yaw_joint": -0.8446,
+    "left_elbow_pitch_joint": -0.6909,
+    "left_wrist_yaw_joint": -1.1704,
+    "left_wrist_roll_joint": -0.1239,
+    "left_wrist_pitch_joint": -0.1086
+   },
+   "check": {
+    "position_error_mm": 0.0,
+    "tilt_deg": 9.7,
+    "grip_slope_deg": 0.0,
+    "grip_yaw_deg": 107.7,
     "hand_above_table_mm": 101.6
    }
   },
@@ -673,269 +1033,29 @@
    "cube": "blue",
    "goal_bin": "blue",
    "arm": "left",
-   "name": "carry",
-   "t": 9.601,
-   "grip_xyz": [
-    0.4162,
-    0.0735,
-    1.169
-   ],
-   "hand": "closed",
-   "joints": {
-    "left_shoulder_pitch_joint": -0.3925,
-    "left_shoulder_roll_joint": 0.4526,
-    "left_shoulder_yaw_joint": -0.5149,
-    "left_elbow_pitch_joint": -1.682,
-    "left_wrist_yaw_joint": 1.3418,
-    "left_wrist_roll_joint": 0.662,
-    "left_wrist_pitch_joint": 0.4926
-   },
-   "check": {
-    "position_error_mm": 0.0,
-    "tilt_deg": 54.6,
-    "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 77.7,
-    "hand_above_table_mm": 101.1
-   }
-  },
-  {
-   "pick": 2,
-   "cube": "blue",
-   "goal_bin": "blue",
-   "arm": "left",
-   "name": "carry",
-   "t": 9.767,
-   "grip_xyz": [
-    0.436,
-    0.061,
-    1.169
-   ],
-   "hand": "closed",
-   "joints": {
-    "left_shoulder_pitch_joint": -0.4675,
-    "left_shoulder_roll_joint": 0.3966,
-    "left_shoulder_yaw_joint": -0.5125,
-    "left_elbow_pitch_joint": -1.59,
-    "left_wrist_yaw_joint": 1.3341,
-    "left_wrist_roll_joint": 0.675,
-    "left_wrist_pitch_joint": 0.4807
-   },
-   "check": {
-    "position_error_mm": 0.0,
-    "tilt_deg": 54.6,
-    "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 78.8,
-    "hand_above_table_mm": 101.1
-   }
-  },
-  {
-   "pick": 2,
-   "cube": "blue",
-   "goal_bin": "blue",
-   "arm": "left",
-   "name": "carry",
-   "t": 9.934,
-   "grip_xyz": [
-    0.4557,
-    0.0486,
-    1.169
-   ],
-   "hand": "closed",
-   "joints": {
-    "left_shoulder_pitch_joint": -0.5421,
-    "left_shoulder_roll_joint": 0.341,
-    "left_shoulder_yaw_joint": -0.5046,
-    "left_elbow_pitch_joint": -1.493,
-    "left_wrist_yaw_joint": 1.3282,
-    "left_wrist_roll_joint": 0.6875,
-    "left_wrist_pitch_joint": 0.468
-   },
-   "check": {
-    "position_error_mm": 0.0,
-    "tilt_deg": 54.4,
-    "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 80.0,
-    "hand_above_table_mm": 101.5
-   }
-  },
-  {
-   "pick": 2,
-   "cube": "blue",
-   "goal_bin": "blue",
-   "arm": "left",
-   "name": "carry",
-   "t": 10.1,
-   "grip_xyz": [
-    0.4755,
-    0.0362,
-    1.169
-   ],
-   "hand": "closed",
-   "joints": {
-    "left_shoulder_pitch_joint": -0.6184,
-    "left_shoulder_roll_joint": 0.2852,
-    "left_shoulder_yaw_joint": -0.4908,
-    "left_elbow_pitch_joint": -1.3889,
-    "left_wrist_yaw_joint": 1.3241,
-    "left_wrist_roll_joint": 0.6993,
-    "left_wrist_pitch_joint": 0.4542
-   },
-   "check": {
-    "position_error_mm": 0.0,
-    "tilt_deg": 53.9,
-    "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 81.3,
-    "hand_above_table_mm": 102.3
-   }
-  },
-  {
-   "pick": 2,
-   "cube": "blue",
-   "goal_bin": "blue",
-   "arm": "left",
-   "name": "carry",
-   "t": 10.267,
-   "grip_xyz": [
-    0.4953,
-    0.0237,
-    1.169
-   ],
-   "hand": "closed",
-   "joints": {
-    "left_shoulder_pitch_joint": -0.6978,
-    "left_shoulder_roll_joint": 0.2291,
-    "left_shoulder_yaw_joint": -0.4703,
-    "left_elbow_pitch_joint": -1.2759,
-    "left_wrist_yaw_joint": 1.3219,
-    "left_wrist_roll_joint": 0.7092,
-    "left_wrist_pitch_joint": 0.4387
-   },
-   "check": {
-    "position_error_mm": 0.0,
-    "tilt_deg": 53.1,
-    "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 82.8,
-    "hand_above_table_mm": 103.4
-   }
-  },
-  {
-   "pick": 2,
-   "cube": "blue",
-   "goal_bin": "blue",
-   "arm": "left",
-   "name": "carry",
-   "t": 10.433,
-   "grip_xyz": [
-    0.5151,
-    0.0113,
-    1.169
-   ],
-   "hand": "closed",
-   "joints": {
-    "left_shoulder_pitch_joint": -0.7823,
-    "left_shoulder_roll_joint": 0.1729,
-    "left_shoulder_yaw_joint": -0.4417,
-    "left_elbow_pitch_joint": -1.1514,
-    "left_wrist_yaw_joint": 1.3221,
-    "left_wrist_roll_joint": 0.7159,
-    "left_wrist_pitch_joint": 0.421
-   },
-   "check": {
-    "position_error_mm": 0.0,
-    "tilt_deg": 52.2,
-    "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 84.5,
-    "hand_above_table_mm": 105.0
-   }
-  },
-  {
-   "pick": 2,
-   "cube": "blue",
-   "goal_bin": "blue",
-   "arm": "left",
-   "name": "carry",
-   "t": 10.6,
-   "grip_xyz": [
-    0.5349,
-    -0.0012,
-    1.169
-   ],
-   "hand": "closed",
-   "joints": {
-    "left_shoulder_pitch_joint": -0.8755,
-    "left_shoulder_roll_joint": 0.1163,
-    "left_shoulder_yaw_joint": -0.4031,
-    "left_elbow_pitch_joint": -1.0103,
-    "left_wrist_yaw_joint": 1.3254,
-    "left_wrist_roll_joint": 0.7167,
-    "left_wrist_pitch_joint": 0.3998
-   },
-   "check": {
-    "position_error_mm": 0.0,
-    "tilt_deg": 50.9,
-    "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 86.3,
-    "hand_above_table_mm": 106.9
-   }
-  },
-  {
-   "pick": 2,
-   "cube": "blue",
-   "goal_bin": "blue",
-   "arm": "left",
-   "name": "lower",
-   "t": 11.234,
-   "grip_xyz": [
-    0.5349,
-    -0.0012,
-    1.119
-   ],
-   "hand": "closed",
-   "joints": {
-    "left_shoulder_pitch_joint": -0.8703,
-    "left_shoulder_roll_joint": 0.063,
-    "left_shoulder_yaw_joint": -0.3865,
-    "left_elbow_pitch_joint": -0.8813,
-    "left_wrist_yaw_joint": 1.3404,
-    "left_wrist_roll_joint": 0.7206,
-    "left_wrist_pitch_joint": 0.3988
-   },
-   "check": {
-    "position_error_mm": 0.0,
-    "tilt_deg": 44.2,
-    "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 88.5,
-    "hand_above_table_mm": 68.6
-   }
-  },
-  {
-   "pick": 2,
-   "cube": "blue",
-   "goal_bin": "blue",
-   "arm": "left",
    "name": "release",
-   "t": 11.834,
+   "t": 13.847,
    "grip_xyz": [
-    0.5349,
-    -0.0012,
-    1.119
+    0.5189,
+    -0.001,
+    1.1115
    ],
    "hand": "open",
    "joints": {
-    "left_shoulder_pitch_joint": -0.8703,
-    "left_shoulder_roll_joint": 0.063,
-    "left_shoulder_yaw_joint": -0.3865,
-    "left_elbow_pitch_joint": -0.8813,
-    "left_wrist_yaw_joint": 1.3404,
-    "left_wrist_roll_joint": 0.7206,
-    "left_wrist_pitch_joint": 0.3988
+    "left_shoulder_pitch_joint": -1.1987,
+    "left_shoulder_roll_joint": 0.2035,
+    "left_shoulder_yaw_joint": -0.8446,
+    "left_elbow_pitch_joint": -0.6909,
+    "left_wrist_yaw_joint": -1.1704,
+    "left_wrist_roll_joint": -0.1239,
+    "left_wrist_pitch_joint": -0.1086
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 44.2,
+    "tilt_deg": 9.7,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 88.5,
-    "hand_above_table_mm": 68.6
+    "grip_yaw_deg": 107.7,
+    "hand_above_table_mm": 101.6
    }
   },
   {
@@ -944,28 +1064,82 @@
    "goal_bin": "blue",
    "arm": "left",
    "name": "retreat",
-   "t": 12.468,
+   "t": 14.481,
    "grip_xyz": [
-    0.5349,
-    -0.0012,
-    1.169
+    0.5189,
+    -0.001,
+    1.1615
    ],
    "hand": "open",
    "joints": {
-    "left_shoulder_pitch_joint": -0.8735,
-    "left_shoulder_roll_joint": 0.1157,
-    "left_shoulder_yaw_joint": -0.4027,
-    "left_elbow_pitch_joint": -1.0097,
-    "left_wrist_yaw_joint": 1.3228,
-    "left_wrist_roll_joint": 0.7096,
-    "left_wrist_pitch_joint": 0.3968
+    "left_shoulder_pitch_joint": -1.2526,
+    "left_shoulder_roll_joint": 0.2884,
+    "left_shoulder_yaw_joint": -0.8338,
+    "left_elbow_pitch_joint": -0.8097,
+    "left_wrist_yaw_joint": -1.1537,
+    "left_wrist_roll_joint": -0.1819,
+    "left_wrist_pitch_joint": -0.1723
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 51.2,
+    "tilt_deg": 12.0,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 86.2,
-    "hand_above_table_mm": 106.4
+    "grip_yaw_deg": 104.1,
+    "hand_above_table_mm": 152.0
+   }
+  },
+  {
+   "pick": 2,
+   "cube": "blue",
+   "goal_bin": "blue",
+   "arm": "left",
+   "name": "via",
+   "t": 15.382,
+   "hand": "open",
+   "joints": {
+    "left_shoulder_pitch_joint": -0.1708,
+    "left_shoulder_roll_joint": 1.2639,
+    "left_shoulder_yaw_joint": -0.2682,
+    "left_elbow_pitch_joint": -1.8913,
+    "left_wrist_yaw_joint": -0.1694,
+    "left_wrist_roll_joint": 0.1099,
+    "left_wrist_pitch_joint": -0.3278
+   }
+  },
+  {
+   "pick": 2,
+   "cube": "blue",
+   "goal_bin": "blue",
+   "arm": "left",
+   "name": "home",
+   "t": 16.025,
+   "hand": "open",
+   "joints": {
+    "left_shoulder_pitch_joint": 0.6,
+    "left_shoulder_roll_joint": 1.5,
+    "left_shoulder_yaw_joint": 0.0,
+    "left_elbow_pitch_joint": -1.8,
+    "left_wrist_yaw_joint": 0.0,
+    "left_wrist_roll_joint": 0.0,
+    "left_wrist_pitch_joint": 0.0
+   }
+  },
+  {
+   "pick": 3,
+   "cube": "green",
+   "goal_bin": "green",
+   "arm": "right",
+   "name": "via",
+   "t": 16.525,
+   "hand": "open",
+   "joints": {
+    "right_shoulder_pitch_joint": 0.0417,
+    "right_shoulder_roll_joint": -0.9938,
+    "right_shoulder_yaw_joint": 0.4528,
+    "right_elbow_pitch_joint": -1.9444,
+    "right_wrist_yaw_joint": 0.4665,
+    "right_wrist_roll_joint": -0.1544,
+    "right_wrist_pitch_joint": -0.0193
    }
   },
   {
@@ -974,28 +1148,58 @@
    "goal_bin": "green",
    "arm": "right",
    "name": "pre_grasp",
-   "t": 13.334,
+   "t": 17.432,
    "grip_xyz": [
-    0.2352,
-    0.1846,
-    1.129
+    0.2192,
+    0.1569,
+    1.1215
    ],
    "hand": "open",
    "joints": {
-    "right_shoulder_pitch_joint": -1.7476,
-    "right_shoulder_roll_joint": -0.0804,
-    "right_shoulder_yaw_joint": 1.9664,
-    "right_elbow_pitch_joint": -1.0779,
-    "right_wrist_yaw_joint": -2.6169,
-    "right_wrist_roll_joint": 0.301,
-    "right_wrist_pitch_joint": 0.4745
+    "right_shoulder_pitch_joint": -0.9679,
+    "right_shoulder_roll_joint": 0.0952,
+    "right_shoulder_yaw_joint": 1.1209,
+    "right_elbow_pitch_joint": -1.5816,
+    "right_wrist_yaw_joint": 1.0532,
+    "right_wrist_roll_joint": 0.7447,
+    "right_wrist_pitch_joint": 0.3556
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 40.7,
+    "tilt_deg": 5.2,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 0.0,
-    "hand_above_table_mm": 85.2
+    "grip_yaw_deg": -90.0,
+    "hand_above_table_mm": 113.5
+   }
+  },
+  {
+   "pick": 3,
+   "cube": "green",
+   "goal_bin": "green",
+   "arm": "right",
+   "name": "descend",
+   "t": 17.932,
+   "grip_xyz": [
+    0.2192,
+    0.1569,
+    1.0615
+   ],
+   "hand": "open",
+   "joints": {
+    "right_shoulder_pitch_joint": -0.8758,
+    "right_shoulder_roll_joint": 0.0891,
+    "right_shoulder_yaw_joint": 1.2121,
+    "right_elbow_pitch_joint": -1.4358,
+    "right_wrist_yaw_joint": 1.0649,
+    "right_wrist_roll_joint": 0.5578,
+    "right_wrist_pitch_joint": 0.3157
+   },
+   "check": {
+    "position_error_mm": 0.0,
+    "tilt_deg": 9.9,
+    "grip_slope_deg": 0.0,
+    "grip_yaw_deg": -90.0,
+    "hand_above_table_mm": 53.2
    }
   },
   {
@@ -1004,28 +1208,28 @@
    "goal_bin": "green",
    "arm": "right",
    "name": "grasp",
-   "t": 13.901,
+   "t": 18.432,
    "grip_xyz": [
-    0.2352,
-    0.1846,
-    1.029
+    0.2192,
+    0.1569,
+    1.0215
    ],
    "hand": "open",
    "joints": {
-    "right_shoulder_pitch_joint": -1.5633,
-    "right_shoulder_roll_joint": 0.1433,
-    "right_shoulder_yaw_joint": 2.1309,
-    "right_elbow_pitch_joint": -0.7894,
-    "right_wrist_yaw_joint": -2.6081,
-    "right_wrist_roll_joint": 0.2537,
-    "right_wrist_pitch_joint": 0.5574
+    "right_shoulder_pitch_joint": -0.8246,
+    "right_shoulder_roll_joint": 0.1015,
+    "right_shoulder_yaw_joint": 1.2675,
+    "right_elbow_pitch_joint": -1.3138,
+    "right_wrist_yaw_joint": 1.0802,
+    "right_wrist_roll_joint": 0.4299,
+    "right_wrist_pitch_joint": 0.2869
    },
    "check": {
-    "position_error_mm": 0.2,
-    "tilt_deg": 31.4,
-    "grip_slope_deg": 1.0,
-    "grip_yaw_deg": -0.7,
-    "hand_above_table_mm": 3.8
+    "position_error_mm": 0.0,
+    "tilt_deg": 12.0,
+    "grip_slope_deg": 0.0,
+    "grip_yaw_deg": -90.0,
+    "hand_above_table_mm": 13.0
    }
   },
   {
@@ -1034,28 +1238,58 @@
    "goal_bin": "green",
    "arm": "right",
    "name": "close",
-   "t": 14.501,
+   "t": 19.132,
    "grip_xyz": [
-    0.2352,
-    0.1846,
-    1.029
+    0.2192,
+    0.1569,
+    1.0215
    ],
    "hand": "closed",
    "joints": {
-    "right_shoulder_pitch_joint": -1.6207,
-    "right_shoulder_roll_joint": 0.1874,
-    "right_shoulder_yaw_joint": 2.261,
-    "right_elbow_pitch_joint": -0.7708,
-    "right_wrist_yaw_joint": -2.7682,
-    "right_wrist_roll_joint": 0.3302,
-    "right_wrist_pitch_joint": 0.5576
+    "right_shoulder_pitch_joint": -0.8246,
+    "right_shoulder_roll_joint": 0.1015,
+    "right_shoulder_yaw_joint": 1.2676,
+    "right_elbow_pitch_joint": -1.3138,
+    "right_wrist_yaw_joint": 1.0802,
+    "right_wrist_roll_joint": 0.4299,
+    "right_wrist_pitch_joint": 0.287
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 31.6,
+    "tilt_deg": 12.0,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": -0.0,
-    "hand_above_table_mm": 4.0
+    "grip_yaw_deg": -90.0,
+    "hand_above_table_mm": 13.0
+   }
+  },
+  {
+   "pick": 3,
+   "cube": "green",
+   "goal_bin": "green",
+   "arm": "right",
+   "name": "raise",
+   "t": 19.632,
+   "grip_xyz": [
+    0.2192,
+    0.1569,
+    1.0615
+   ],
+   "hand": "closed",
+   "joints": {
+    "right_shoulder_pitch_joint": -0.904,
+    "right_shoulder_roll_joint": 0.0657,
+    "right_shoulder_yaw_joint": 1.2371,
+    "right_elbow_pitch_joint": -1.441,
+    "right_wrist_yaw_joint": 1.0821,
+    "right_wrist_roll_joint": 0.5161,
+    "right_wrist_pitch_joint": 0.2681
+   },
+   "check": {
+    "position_error_mm": 0.0,
+    "tilt_deg": 8.0,
+    "grip_slope_deg": 0.0,
+    "grip_yaw_deg": -86.1,
+    "hand_above_table_mm": 53.3
    }
   },
   {
@@ -1064,28 +1298,28 @@
    "goal_bin": "green",
    "arm": "right",
    "name": "lift",
-   "t": 15.501,
+   "t": 20.299,
    "grip_xyz": [
-    0.2352,
-    0.1846,
-    1.169
+    0.2192,
+    0.1569,
+    1.1615
    ],
    "hand": "closed",
    "joints": {
-    "right_shoulder_pitch_joint": -1.8593,
-    "right_shoulder_roll_joint": -0.0735,
-    "right_shoulder_yaw_joint": 2.0319,
-    "right_elbow_pitch_joint": -1.0078,
-    "right_wrist_yaw_joint": -2.7104,
-    "right_wrist_roll_joint": 0.5481,
-    "right_wrist_pitch_joint": 0.5576
+    "right_shoulder_pitch_joint": -1.0418,
+    "right_shoulder_roll_joint": 0.0806,
+    "right_shoulder_yaw_joint": 1.0143,
+    "right_elbow_pitch_joint": -1.6459,
+    "right_wrist_yaw_joint": 1.0856,
+    "right_wrist_roll_joint": 0.8128,
+    "right_wrist_pitch_joint": 0.1905
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 44.9,
+    "tilt_deg": 4.4,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 9.2,
-    "hand_above_table_mm": 117.5
+    "grip_yaw_deg": -84.0,
+    "hand_above_table_mm": 153.5
    }
   },
   {
@@ -1094,28 +1328,28 @@
    "goal_bin": "green",
    "arm": "right",
    "name": "carry",
-   "t": 15.672,
+   "t": 20.465,
    "grip_xyz": [
-    0.2728,
-    0.1382,
-    1.169
+    0.2568,
+    0.1175,
+    1.1615
    ],
    "hand": "closed",
    "joints": {
-    "right_shoulder_pitch_joint": -1.8037,
-    "right_shoulder_roll_joint": -0.2015,
-    "right_shoulder_yaw_joint": 2.0928,
-    "right_elbow_pitch_joint": -1.0263,
-    "right_wrist_yaw_joint": -2.6823,
-    "right_wrist_roll_joint": 0.6348,
-    "right_wrist_pitch_joint": 0.5576
+    "right_shoulder_pitch_joint": -0.9912,
+    "right_shoulder_roll_joint": -0.0515,
+    "right_shoulder_yaw_joint": 0.9695,
+    "right_elbow_pitch_joint": -1.7017,
+    "right_wrist_yaw_joint": 1.0852,
+    "right_wrist_roll_joint": 0.8176,
+    "right_wrist_pitch_joint": 0.2032
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 45.6,
+    "tilt_deg": 3.9,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 6.2,
-    "hand_above_table_mm": 116.3
+    "grip_yaw_deg": -90.9,
+    "hand_above_table_mm": 153.5
    }
   },
   {
@@ -1124,28 +1358,28 @@
    "goal_bin": "green",
    "arm": "right",
    "name": "carry",
-   "t": 15.842,
+   "t": 20.632,
    "grip_xyz": [
-    0.3105,
-    0.0918,
-    1.169
+    0.2945,
+    0.0781,
+    1.1615
    ],
    "hand": "closed",
    "joints": {
-    "right_shoulder_pitch_joint": -1.7502,
-    "right_shoulder_roll_joint": -0.3213,
-    "right_shoulder_yaw_joint": 2.1487,
-    "right_elbow_pitch_joint": -1.0231,
-    "right_wrist_yaw_joint": -2.6797,
-    "right_wrist_roll_joint": 0.6986,
-    "right_wrist_pitch_joint": 0.5576
+    "right_shoulder_pitch_joint": -0.9452,
+    "right_shoulder_roll_joint": -0.1635,
+    "right_shoulder_yaw_joint": 0.9184,
+    "right_elbow_pitch_joint": -1.7259,
+    "right_wrist_yaw_joint": 1.0963,
+    "right_wrist_roll_joint": 0.8176,
+    "right_wrist_pitch_joint": 0.2276
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 46.1,
+    "tilt_deg": 2.6,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": 1.1,
-    "hand_above_table_mm": 115.3
+    "grip_yaw_deg": -99.0,
+    "hand_above_table_mm": 153.6
    }
   },
   {
@@ -1154,28 +1388,28 @@
    "goal_bin": "green",
    "arm": "right",
    "name": "carry",
-   "t": 16.013,
+   "t": 20.798,
    "grip_xyz": [
-    0.3482,
-    0.0455,
-    1.169
+    0.3322,
+    0.0387,
+    1.1615
    ],
    "hand": "closed",
    "joints": {
-    "right_shoulder_pitch_joint": -1.6954,
-    "right_shoulder_roll_joint": -0.4337,
-    "right_shoulder_yaw_joint": 2.1928,
-    "right_elbow_pitch_joint": -1.0042,
-    "right_wrist_yaw_joint": -2.7016,
-    "right_wrist_roll_joint": 0.7302,
-    "right_wrist_pitch_joint": 0.5576
+    "right_shoulder_pitch_joint": -0.908,
+    "right_shoulder_roll_joint": -0.2528,
+    "right_shoulder_yaw_joint": 0.8642,
+    "right_elbow_pitch_joint": -1.7168,
+    "right_wrist_yaw_joint": 1.1174,
+    "right_wrist_roll_joint": 0.8141,
+    "right_wrist_pitch_joint": 0.2615
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 46.6,
+    "tilt_deg": 0.6,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": -6.4,
-    "hand_above_table_mm": 114.5
+    "grip_yaw_deg": -107.8,
+    "hand_above_table_mm": 153.7
    }
   },
   {
@@ -1184,28 +1418,28 @@
    "goal_bin": "green",
    "arm": "right",
    "name": "carry",
-   "t": 16.184,
+   "t": 20.965,
    "grip_xyz": [
-    0.3858,
-    -0.0009,
-    1.169
+    0.3698,
+    -0.0008,
+    1.1615
    ],
    "hand": "closed",
    "joints": {
-    "right_shoulder_pitch_joint": -1.6388,
-    "right_shoulder_roll_joint": -0.5382,
-    "right_shoulder_yaw_joint": 2.2198,
-    "right_elbow_pitch_joint": -0.9745,
-    "right_wrist_yaw_joint": -2.7451,
-    "right_wrist_roll_joint": 0.7231,
-    "right_wrist_pitch_joint": 0.5575
+    "right_shoulder_pitch_joint": -0.8866,
+    "right_shoulder_roll_joint": -0.3245,
+    "right_shoulder_yaw_joint": 0.8145,
+    "right_elbow_pitch_joint": -1.6737,
+    "right_wrist_yaw_joint": 1.145,
+    "right_wrist_roll_joint": 0.8004,
+    "right_wrist_pitch_joint": 0.2972
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 47.0,
+    "tilt_deg": 2.2,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": -16.1,
-    "hand_above_table_mm": 113.8
+    "grip_yaw_deg": -116.7,
+    "hand_above_table_mm": 153.9
    }
   },
   {
@@ -1214,28 +1448,28 @@
    "goal_bin": "green",
    "arm": "right",
    "name": "carry",
-   "t": 16.354,
+   "t": 21.131,
    "grip_xyz": [
-    0.4235,
-    -0.0473,
-    1.169
+    0.4075,
+    -0.0402,
+    1.1615
    ],
    "hand": "closed",
    "joints": {
-    "right_shoulder_pitch_joint": -1.5754,
-    "right_shoulder_roll_joint": -0.6248,
-    "right_shoulder_yaw_joint": 2.2323,
-    "right_elbow_pitch_joint": -0.9274,
-    "right_wrist_yaw_joint": -2.8065,
-    "right_wrist_roll_joint": 0.6951,
-    "right_wrist_pitch_joint": 0.5418
+    "right_shoulder_pitch_joint": -0.8844,
+    "right_shoulder_roll_joint": -0.3789,
+    "right_shoulder_yaw_joint": 0.7718,
+    "right_elbow_pitch_joint": -1.5928,
+    "right_wrist_yaw_joint": 1.1769,
+    "right_wrist_roll_joint": 0.7757,
+    "right_wrist_pitch_joint": 0.3297
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 48.1,
+    "tilt_deg": 5.4,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": -27.5,
-    "hand_above_table_mm": 111.9
+    "grip_yaw_deg": -125.2,
+    "hand_above_table_mm": 154.2
    }
   },
   {
@@ -1244,28 +1478,28 @@
    "goal_bin": "green",
    "arm": "right",
    "name": "carry",
-   "t": 16.525,
+   "t": 21.298,
    "grip_xyz": [
-    0.4612,
-    -0.0936,
-    1.169
+    0.4451,
+    -0.0796,
+    1.1615
    ],
    "hand": "closed",
    "joints": {
-    "right_shoulder_pitch_joint": -1.5083,
-    "right_shoulder_roll_joint": -0.6879,
-    "right_shoulder_yaw_joint": 2.2305,
-    "right_elbow_pitch_joint": -0.863,
-    "right_wrist_yaw_joint": -2.8822,
-    "right_wrist_roll_joint": 0.6446,
-    "right_wrist_pitch_joint": 0.5102
+    "right_shoulder_pitch_joint": -0.9025,
+    "right_shoulder_roll_joint": -0.4177,
+    "right_shoulder_yaw_joint": 0.738,
+    "right_elbow_pitch_joint": -1.4731,
+    "right_wrist_yaw_joint": 1.2113,
+    "right_wrist_roll_joint": 0.7374,
+    "right_wrist_pitch_joint": 0.3535
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 49.8,
+    "tilt_deg": 9.0,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": -40.1,
-    "hand_above_table_mm": 109.1
+    "grip_yaw_deg": -133.2,
+    "hand_above_table_mm": 154.6
    }
   },
   {
@@ -1274,28 +1508,28 @@
    "goal_bin": "green",
    "arm": "right",
    "name": "carry",
-   "t": 16.696,
+   "t": 21.464,
    "grip_xyz": [
-    0.4988,
-    -0.14,
-    1.169
+    0.4828,
+    -0.119,
+    1.1615
    ],
    "hand": "closed",
    "joints": {
-    "right_shoulder_pitch_joint": -1.4141,
-    "right_shoulder_roll_joint": -0.731,
-    "right_shoulder_yaw_joint": 2.1589,
-    "right_elbow_pitch_joint": -0.773,
-    "right_wrist_yaw_joint": -2.9176,
-    "right_wrist_roll_joint": 0.5638,
-    "right_wrist_pitch_joint": 0.4523
+    "right_shoulder_pitch_joint": -0.9395,
+    "right_shoulder_roll_joint": -0.4344,
+    "right_shoulder_yaw_joint": 0.7004,
+    "right_elbow_pitch_joint": -1.3085,
+    "right_wrist_yaw_joint": 1.2495,
+    "right_wrist_roll_joint": 0.6875,
+    "right_wrist_pitch_joint": 0.3607
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 52.7,
+    "tilt_deg": 12.0,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": -53.6,
-    "hand_above_table_mm": 104.4
+    "grip_yaw_deg": -140.7,
+    "hand_above_table_mm": 154.9
    }
   },
   {
@@ -1304,28 +1538,28 @@
    "goal_bin": "green",
    "arm": "right",
    "name": "carry",
-   "t": 16.866,
+   "t": 21.631,
    "grip_xyz": [
-    0.5364,
-    -0.1864,
-    1.169
+    0.5204,
+    -0.1584,
+    1.1615
    ],
    "hand": "closed",
    "joints": {
-    "right_shoulder_pitch_joint": -1.3096,
-    "right_shoulder_roll_joint": -0.7378,
-    "right_shoulder_yaw_joint": 2.0306,
-    "right_elbow_pitch_joint": -0.65,
-    "right_wrist_yaw_joint": -2.9176,
-    "right_wrist_roll_joint": 0.4509,
-    "right_wrist_pitch_joint": 0.379
+    "right_shoulder_pitch_joint": -1.0037,
+    "right_shoulder_roll_joint": -0.4433,
+    "right_shoulder_yaw_joint": 0.6518,
+    "right_elbow_pitch_joint": -1.0909,
+    "right_wrist_yaw_joint": 1.2554,
+    "right_wrist_roll_joint": 0.6046,
+    "right_wrist_pitch_joint": 0.3281
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 56.0,
+    "tilt_deg": 12.0,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": -67.8,
-    "hand_above_table_mm": 99.5
+    "grip_yaw_deg": -146.9,
+    "hand_above_table_mm": 154.9
    }
   },
   {
@@ -1334,28 +1568,28 @@
    "goal_bin": "green",
    "arm": "right",
    "name": "lower",
-   "t": 17.5,
+   "t": 22.265,
    "grip_xyz": [
-    0.5364,
-    -0.1864,
-    1.119
+    0.5204,
+    -0.1584,
+    1.1115
    ],
    "hand": "closed",
    "joints": {
-    "right_shoulder_pitch_joint": -1.2319,
-    "right_shoulder_roll_joint": -0.663,
-    "right_shoulder_yaw_joint": 2.0077,
-    "right_elbow_pitch_joint": -0.595,
-    "right_wrist_yaw_joint": -2.915,
-    "right_wrist_roll_joint": 0.3441,
-    "right_wrist_pitch_joint": 0.3685
+    "right_shoulder_pitch_joint": -0.9595,
+    "right_shoulder_roll_joint": -0.3662,
+    "right_shoulder_yaw_joint": 0.6716,
+    "right_elbow_pitch_joint": -0.9681,
+    "right_wrist_yaw_joint": 1.2383,
+    "right_wrist_roll_joint": 0.5132,
+    "right_wrist_pitch_joint": 0.4225
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 50.5,
+    "tilt_deg": 10.0,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": -72.5,
-    "hand_above_table_mm": 58.0
+    "grip_yaw_deg": -150.6,
+    "hand_above_table_mm": 104.7
    }
   },
   {
@@ -1364,28 +1598,28 @@
    "goal_bin": "green",
    "arm": "right",
    "name": "release",
-   "t": 18.1,
+   "t": 22.965,
    "grip_xyz": [
-    0.5364,
-    -0.1864,
-    1.119
+    0.5204,
+    -0.1584,
+    1.1115
    ],
    "hand": "open",
    "joints": {
-    "right_shoulder_pitch_joint": -1.2319,
-    "right_shoulder_roll_joint": -0.663,
-    "right_shoulder_yaw_joint": 2.0077,
-    "right_elbow_pitch_joint": -0.595,
-    "right_wrist_yaw_joint": -2.915,
-    "right_wrist_roll_joint": 0.3441,
-    "right_wrist_pitch_joint": 0.3685
+    "right_shoulder_pitch_joint": -0.9595,
+    "right_shoulder_roll_joint": -0.3662,
+    "right_shoulder_yaw_joint": 0.6716,
+    "right_elbow_pitch_joint": -0.9681,
+    "right_wrist_yaw_joint": 1.2383,
+    "right_wrist_roll_joint": 0.5132,
+    "right_wrist_pitch_joint": 0.4225
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 50.5,
+    "tilt_deg": 10.0,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": -72.5,
-    "hand_above_table_mm": 58.0
+    "grip_yaw_deg": -150.6,
+    "hand_above_table_mm": 104.7
    }
   },
   {
@@ -1394,28 +1628,64 @@
    "goal_bin": "green",
    "arm": "right",
    "name": "retreat",
-   "t": 18.734,
+   "t": 23.599,
    "grip_xyz": [
-    0.5364,
-    -0.1864,
-    1.169
+    0.5204,
+    -0.1584,
+    1.1615
    ],
    "hand": "open",
    "joints": {
-    "right_shoulder_pitch_joint": -1.3011,
-    "right_shoulder_roll_joint": -0.7433,
-    "right_shoulder_yaw_joint": 1.9932,
-    "right_elbow_pitch_joint": -0.6474,
-    "right_wrist_yaw_joint": -2.8874,
-    "right_wrist_roll_joint": 0.4332,
-    "right_wrist_pitch_joint": 0.3965
+    "right_shoulder_pitch_joint": -1.0222,
+    "right_shoulder_roll_joint": -0.4049,
+    "right_shoulder_yaw_joint": 0.6373,
+    "right_elbow_pitch_joint": -1.0566,
+    "right_wrist_yaw_joint": 1.2343,
+    "right_wrist_roll_joint": 0.6601,
+    "right_wrist_pitch_joint": 0.4184
    },
    "check": {
     "position_error_mm": 0.0,
-    "tilt_deg": 55.4,
+    "tilt_deg": 12.0,
     "grip_slope_deg": 0.0,
-    "grip_yaw_deg": -67.7,
-    "hand_above_table_mm": 100.3
+    "grip_yaw_deg": -152.1,
+    "hand_above_table_mm": 154.9
+   }
+  },
+  {
+   "pick": 3,
+   "cube": "green",
+   "goal_bin": "green",
+   "arm": "right",
+   "name": "via",
+   "t": 24.463,
+   "hand": "open",
+   "joints": {
+    "right_shoulder_pitch_joint": 0.0146,
+    "right_shoulder_roll_joint": -1.2439,
+    "right_shoulder_yaw_joint": 0.211,
+    "right_elbow_pitch_joint": -1.6819,
+    "right_wrist_yaw_joint": 0.5571,
+    "right_wrist_roll_joint": -0.1967,
+    "right_wrist_pitch_joint": 0.0121
+   }
+  },
+  {
+   "pick": 3,
+   "cube": "green",
+   "goal_bin": "green",
+   "arm": "right",
+   "name": "home",
+   "t": 24.963,
+   "hand": "open",
+   "joints": {
+    "right_shoulder_pitch_joint": 0.6,
+    "right_shoulder_roll_joint": -1.5,
+    "right_shoulder_yaw_joint": 0.0,
+    "right_elbow_pitch_joint": -1.8,
+    "right_wrist_yaw_joint": 0.0,
+    "right_wrist_roll_joint": -0.0,
+    "right_wrist_pitch_joint": 0.0
    }
   }
  ],
@@ -1425,36 +1695,76 @@
  },
  "hand_joints": {
   "left": {
-   "closed": {
-    "L_index_proximal_joint": -0.8519,
-    "L_index_intermediate_joint": -0.2113,
-    "L_thumb_proximal_yaw_joint": -0.6202,
-    "L_thumb_proximal_pitch_joint": 1.22,
-    "L_thumb_distal_joint": 0.3508
-   },
    "open": {
-    "L_index_proximal_joint": -0.9662,
-    "L_index_intermediate_joint": -0.1568,
-    "L_thumb_proximal_yaw_joint": 0.0,
-    "L_thumb_proximal_pitch_joint": 1.1553,
-    "L_thumb_distal_joint": 0.1206
+    "L_index_proximal_joint": -0.05,
+    "L_middle_proximal_joint": -0.05,
+    "L_ring_proximal_joint": -0.05,
+    "L_pinky_proximal_joint": -0.05,
+    "L_thumb_proximal_yaw_joint": -1.7,
+    "L_thumb_proximal_pitch_joint": 0.25,
+    "L_index_intermediate_joint": -0.0564,
+    "L_middle_intermediate_joint": -0.0566,
+    "L_pinky_intermediate_joint": -0.0564,
+    "L_ring_intermediate_joint": -0.0572,
+    "L_thumb_distal_joint": 0.2435
+   },
+   "closed": {
+    "L_index_proximal_joint": -0.85,
+    "L_middle_proximal_joint": -0.85,
+    "L_ring_proximal_joint": -0.85,
+    "L_pinky_proximal_joint": -0.85,
+    "L_thumb_proximal_yaw_joint": -1.7,
+    "L_thumb_proximal_pitch_joint": 0.9,
+    "L_index_intermediate_joint": -0.9588,
+    "L_middle_intermediate_joint": -0.9614,
+    "L_pinky_intermediate_joint": -0.9596,
+    "L_ring_intermediate_joint": -0.9716,
+    "L_thumb_distal_joint": 0.8766
    }
   },
   "right": {
-   "closed": {
-    "R_index_proximal_joint": -0.9804,
-    "R_index_intermediate_joint": 0.0204,
-    "R_thumb_proximal_yaw_joint": -0.6095,
-    "R_thumb_proximal_pitch_joint": 1.22,
-    "R_thumb_distal_joint": 0.3507
-   },
    "open": {
-    "R_index_proximal_joint": -0.9661,
-    "R_index_intermediate_joint": -0.1569,
-    "R_thumb_proximal_yaw_joint": 0.0,
-    "R_thumb_proximal_pitch_joint": 1.1418,
-    "R_thumb_distal_joint": 0.134
+    "R_index_proximal_joint": -0.3,
+    "R_middle_proximal_joint": -0.3,
+    "R_ring_proximal_joint": -0.3,
+    "R_pinky_proximal_joint": -0.3,
+    "R_thumb_proximal_yaw_joint": -1.7,
+    "R_thumb_proximal_pitch_joint": 0.2,
+    "R_index_intermediate_joint": -0.3384,
+    "R_middle_intermediate_joint": -0.3393,
+    "R_pinky_intermediate_joint": -0.3387,
+    "R_ring_intermediate_joint": -0.3429,
+    "R_thumb_distal_joint": 0.1948
+   },
+   "closed": {
+    "R_index_proximal_joint": -0.9,
+    "R_middle_proximal_joint": -0.9,
+    "R_ring_proximal_joint": -0.9,
+    "R_pinky_proximal_joint": -0.9,
+    "R_thumb_proximal_yaw_joint": -1.7,
+    "R_thumb_proximal_pitch_joint": 0.85,
+    "R_index_intermediate_joint": -1.0152,
+    "R_middle_intermediate_joint": -1.0179,
+    "R_pinky_intermediate_joint": -1.0161,
+    "R_ring_intermediate_joint": -1.0287,
+    "R_thumb_distal_joint": 0.8279
    }
   }
+ },
+ "home_joints": {
+  "left_shoulder_pitch_joint": 0.6,
+  "left_shoulder_roll_joint": 1.5,
+  "left_shoulder_yaw_joint": 0.0,
+  "left_elbow_pitch_joint": -1.8,
+  "left_wrist_yaw_joint": 0.0,
+  "left_wrist_roll_joint": 0.0,
+  "left_wrist_pitch_joint": 0.0,
+  "right_shoulder_pitch_joint": 0.6,
+  "right_shoulder_roll_joint": -1.5,
+  "right_shoulder_yaw_joint": 0.0,
+  "right_elbow_pitch_joint": -1.8,
+  "right_wrist_yaw_joint": 0.0,
+  "right_wrist_roll_joint": -0.0,
+  "right_wrist_pitch_joint": 0.0
  }
 }
