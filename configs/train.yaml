@@ -1,0 +1,17 @@
+# One file for both brains. B (our videos) and C (random plans) must never get different numbers.
+data_config: fourier_gr1_arms_only
+embodiment_tag: gr1
+batch_size: 32
+max_steps: 5000
+save_steps: 1000          # full checkpoint, so a stopped pod loses at most this much
+keep_steps: [3000, 5000]  # weights kept for testing (5.4 GB each); 5000 is the one we report, fixed before any test
+learning_rate: 0.0001
+weight_decay: 0.00001
+warmup_ratio: 0.05
+tune_llm: false           # frozen: 1.65 of the 2.72 billion numbers stay exactly NVIDIA's
+tune_visual: false
+tune_projector: true
+tune_diffusion_model: true
+dataloader_num_workers: 8
+video_backend: decord
+report_to: tensorboard

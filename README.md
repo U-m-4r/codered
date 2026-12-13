@@ -40,7 +40,9 @@ on that data, and **prove** that the human videos are what made the robot better
 | Isaac Sim physics check: all 3 cubes sorted in 44/46 human and 97/99 control replays | Dec 13 | ✅ done |
 | Camera recording in Isaac Sim: 44/46 human and 49/50 control demos sorted all 3 cubes | Dec 13 | ✅ done (on the laptop) |
 | GR00T datasets: 44 human + 44 control demos, about 20 min each | Dec 13 | ✅ done (GR00T N1.5 loads both) |
-| Training, evaluation and pod setup scripts | next | ⬜ todo |
+| Training scripts ([train/](train/README.md)), tried on the laptop with a cut-down GR00T | Dec 13 | ✅ done (full-size run still to come) |
+| Test scripts ([eval/](eval/README.md)): 30 unseen scenes, known-good movements score 30/30 | Dec 13 | ✅ done |
+| Pod setup script | next | ⬜ todo |
 | GR00T fine-tune (Policy B + control C) | before Dec 28 | ⬜ todo |
 | MVP evaluation + report | before Dec 28 | ⬜ todo |
 | Full-scale run (hackathon) | **Dec 28** | ⬜ todo |
@@ -161,8 +163,8 @@ codered/
 ├── retarget/                  # real2sim · arm (IK + hand) · plan_to_waypoints · random_plans · grip search
 ├── sim/                       # scene · layout · replay (physics check) · record (camera demos) · grip tests
 ├── dataset/                   # to_lerobot (todo: qa_checks · provenance)
-├── train/                     # todo
-├── eval/                      # todo
+├── train/                     # train (B and C, same settings) · report
+├── eval/                      # make_layouts · run_all · serve · scoring · report
 └── docs/                      # PS explainer + implementation plan (PDF)
 ```
 
@@ -222,8 +224,8 @@ Also save an annotated debug video per clip (boxes, hand points, phase labels).
 
 ### Stage 6 — GR00T fine-tuning (`train/`, GPU pod)
 - Supplied **N1.5** checkpoint, official recipe of the pinned release. Freeze LLM + vision backbone; train projector + action head.
-- MVP: batch 16 (lower if OOM), ~2k steps, checkpoint every 500 to `/workspace`, fixed seed.
-- `finetune_human.sh` → **B**, `finetune_control.sh` → **C**: identical settings, only the dataset differs.
+- Batch 32, 5,000 steps, checkpoint every 1,000, fixed seed (`configs/train.yaml`).
+- `train.py human` → **B**, `train.py control` → **C**: identical settings, only the dataset differs.
 - Keep loss curves + a base-vs-adapted weight-diff report (proves real adaptation).
 - End scripts with `runpodctl stop pod $RUNPOD_POD_ID`.
 
@@ -231,9 +233,10 @@ Also save an annotated debug video per clip (boxes, hand points, phase labels).
 
 ## 7. Evaluation and proof
 
-- `rollout.py`: GR00T inference server ↔ Isaac Sim client. Inputs: head-camera RGB + proprioception + instruction only. Execute action chunks; record every rollout to mp4.
+- `eval/run_all.py`: GR00T inference server ↔ Isaac Sim client. Inputs: head-camera RGB + proprioception + instruction only. Execute action chunks; record every rollout to mp4.
 - Policies: **A** base · **B** human-adapted · **C** matched control — **same seeds** for all.
-- MVP: 10 held-out seeds. Full: 30 held-out episodes + changed-appearance scenes + ≥ 10-seed ablation.
+- 30 held-out scenes per policy, then the same 30 with changed light, table and cube shades.
+- The robot's base is fixed in place, so falls cannot happen; report it that way.
 - Metrics per episode: correct cubes (0–3) · full success · fell · drops · retries · completion time.
 
 | Policy | Correct cubes | Full successes | Falls | Drops | Mean time |

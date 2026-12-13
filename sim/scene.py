@@ -114,3 +114,36 @@ class CameraSceneCfg(SortSceneCfg):
     ego = CameraCfg(prim_path="{ENV_REGEX_NS}/Robot/base_link/ego", update_period=0.0, height=256, width=256, data_types=["rgb"],
                     renderer_cfg=IsaacRtxRendererCfg(), spawn=sim_utils.PinholeCameraCfg(focal_length=18.15, horizontal_aperture=20.955, clipping_range=(0.05, 5.0)),
                     offset=CameraCfg.OffsetCfg(pos=(0.12, 0.0, 0.74675), rot=(-0.69303, 0.69305, -0.14035, 0.14035), convention="ros"))
+
+
+def change_look(ws, seeds):
+    """Changed-appearance scenes: new table colour and cube shades in every copy, new light for the whole group. Layout and physics stay the same.
+    Everything follows from the seeds, so all brains see identical scenes. Returns what was changed."""
+    import omni.usd
+    from pxr import Gf, Usd, UsdGeom, UsdShade
+    stage = omni.usd.get_context().get_stage()
+
+    def paint(path, rgb):
+        n = 0
+        for p in Usd.PrimRange(stage.GetPrimAtPath(path), Usd.TraverseInstanceProxies()):
+            if p.IsA(UsdShade.Shader) and p.GetAttribute("inputs:diffuseColor"):
+                p.GetAttribute("inputs:diffuseColor").Set(Gf.Vec3f(*map(float, rgb)))
+                n += 1
+        if not n:
+            raise RuntimeError(f"nothing to paint at {path}")
+
+    group = np.random.default_rng(seeds[0])
+    light = dict(intensity=round(float(group.choice([600.0, 900.0, 2000.0, 2600.0])), 0), color=[round(float(v), 2) for v in group.uniform((0.75, 0.75, 0.7), 1.0)])
+    lamp = stage.GetPrimAtPath("/World/light")
+    lamp.GetAttribute("inputs:intensity").Set(light["intensity"])
+    lamp.GetAttribute("inputs:color").Set(Gf.Vec3f(*light["color"]))
+    out = []
+    for i, s in enumerate(seeds):
+        rng = np.random.default_rng(s)
+        table = rng.uniform(0.1, 0.8) + rng.uniform(-0.08, 0.08, 3)
+        shade = {c: np.clip(np.array(RGB[c]) * rng.uniform(0.7, 1.25) + rng.uniform(0, 0.06, 3), 0, 1) for c in COLOURS}
+        paint(f"/World/envs/env_{i}/table", table)
+        for c in COLOURS:
+            paint(f"/World/envs/env_{i}/cube_{c}", shade[c])
+        out.append(dict(light=light, table=table.round(2).tolist(), cubes={c: v.round(2).tolist() for c, v in shade.items()}))
+    return out

@@ -1,0 +1,17 @@
+# Small trial of the training code on a 6 GB laptop. Not for real results.
+data_config: fourier_gr1_arms_only
+embodiment_tag: gr1
+batch_size: 1
+max_steps: 60
+save_steps: 20
+keep_steps: [20, 60]
+learning_rate: 0.0001
+weight_decay: 0.00001
+warmup_ratio: 0.05
+tune_llm: false
+tune_visual: false
+tune_projector: true
+tune_diffusion_model: true
+dataloader_num_workers: 0
+video_backend: decord
+report_to: tensorboard

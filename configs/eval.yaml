@@ -1,0 +1,10 @@
+# How every brain is tested. Same for A, B and C; decided before any of them was scored.
+instruction: sort the three cubes into the bins of the same colour
+time_limit_s: 60        # our demos take about 27 s
+steps_per_plan: 16      # GR00T plans 16 moves (0.8 s) at a time; we do them all, then look again
+done_after_s: 1.0       # all three cubes must rest in their bins this long
+copies: 6               # scenes run side by side; part of the seed, so keep it the same for all brains
+brains:                 # checkpoint folders, relative to the repo (A is NVIDIA's model, untouched)
+  base: null
+  human: outputs/human/checkpoint-5000
+  control: outputs/control/checkpoint-5000

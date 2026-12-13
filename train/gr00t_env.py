@@ -1,0 +1,48 @@
+"""Find GR00T's code. On Windows also replace two Linux-only packages, so the laptop can run small tests (the pod uses the real ones)."""
+import importlib.machinery as im
+import os
+import sys
+import types
+from pathlib import Path
+
+GR00T = Path(os.environ.get("GR00T_DIR", "E:/gr00t/Isaac-GR00T" if sys.platform == "win32" else "/workspace/Isaac-GR00T"))
+BASE = os.environ.get("GR00T_BASE", "E:/gr00t/checkpoints/GR00T-N1.5-3B" if sys.platform == "win32" else "/workspace/checkpoints/GR00T-N1.5-3B")
+sys.path.insert(0, str(GR00T / "scripts"))
+
+
+def _stub(name, **attrs):
+    m = types.ModuleType(name)
+    m.__spec__ = im.ModuleSpec(name, None)
+
+    def missing(k):
+        if k.startswith("__"):
+            raise AttributeError(k)
+
+        def call(*a, **kw):
+            raise RuntimeError(f"{name}.{k} is not available on Windows")
+        return call
+    m.__getattr__ = missing
+    m.__dict__.update(attrs)
+    sys.modules[name] = m
+    return m
+
+
+if sys.platform == "win32":
+    import transformers.modeling_utils  # noqa: F401  must look for flash_attn before the stub exists
+    from transformers import PreTrainedModel
+    _stub("pytorch3d", transforms=_stub("pytorch3d.transforms"))
+    _stub("flash_attn", flash_attn_interface=_stub("flash_attn.flash_attn_interface"), bert_padding=_stub("flash_attn.bert_padding"))
+
+    @classmethod
+    def _sdpa(cls, config, *a, **k):                    # same maths as flash attention, slower
+        config._attn_implementation = "sdpa"
+        return config
+    PreTrainedModel._check_and_enable_flash_attn_2 = _sdpa
+
+
+def use_sdpa_on_windows(model):
+    if sys.platform == "win32":
+        for m in model.modules():
+            if getattr(getattr(m, "config", None), "_attn_implementation", None) == "flash_attention_2":
+                m.config._attn_implementation = "sdpa"
+    return model
