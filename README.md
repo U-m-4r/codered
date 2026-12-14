@@ -298,7 +298,7 @@ Report **percentage-point** changes for B−A and B−C, plus limitations (z tem
 - **Budget:** MVP ~$4–9 · idle volume Dec 12–27 ~$4 · hackathon ~$8–18 → **~$15–30 total**.
 - Test a new pod in the first 10 min: `nvidia-smi`, driver version vs Isaac Sim requirements, one headless sample. Record videos to files; don't rely on livestreaming.
 
----
+----
 
 ## 12. Risks and fallbacks
 
@@ -311,7 +311,7 @@ Report **percentage-point** changes for B−A and B−C, plus limitations (z tem
 | Vision fails on some clips | Reject, log reason, re-record |
 | GPU unavailable | Another RTX card (4090 / A6000 / A40); volume + backups make switching easy |
 
----
+----
 
 ## 13. Open questions for organizers
 1. Which humanoid and Isaac Lab environment is supplied? Is the sorting scene provided?
