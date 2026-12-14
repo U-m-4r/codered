@@ -311,7 +311,7 @@ Report **percentage-point** changes for B−A and B−C, plus limitations (z tem
 | Vision fails on some clips | Reject, log reason, re-record |
 | GPU unavailable | Another RTX card (4090 / A6000 / A40); volume + backups make switching easy |
 
------
+------
 
 ## 13. Open questions for organizers
 1. Which humanoid and Isaac Lab environment is supplied? Is the sorting scene provided?
