@@ -82,7 +82,7 @@ Things to know:
 - The table layout is scaled to **63 % front to back and 85 % side to side** to fit the robot's reach.
 - The hand has only 6 motors, so its finger joints are linked. Both grips (`configs/grips_gr1t2.json`) were picked by testing 64 candidates in the simulator.
 - Lift height is **estimated from the cube's apparent size** (a few cm accuracy), so it is no longer a pure guess.
-- Table coordinates are left-handed; `retarget/real2sim.py` converts them.
+- Table coordinates are left-handed; `retarget/real2sim.py` converts them..
 
 ### Run steps 4 and 5
 Needs Isaac Sim + Isaac Lab. `sim\run.ps1` activates our install at `E:\isaacsim`; change that path if yours is elsewhere.
@@ -106,7 +106,7 @@ python tests\test_dataset_loads.py           # GR00T env: does GR00T read both s
 
 ---
 
-## 3. What runs where
+## 3. What Runs Where
 
 | Work | Where |
 |---|---|
