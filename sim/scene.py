@@ -207,10 +207,10 @@ class Workspace:
 
 @configclass
 class CameraSceneCfg(SortSceneCfg):
-    """Adds the one sensor the policy gets: a colour camera in the G1's head, where the real robot has its own tilted 38 degrees down."""
+    """Adds the one sensor the policy gets: a colour camera in the G1's head, where the real robot has its own tilted 44 degrees down; wide enough to see every cube of every layout."""
     ego = CameraCfg(prim_path="{ENV_REGEX_NS}/Robot/torso_link/head_link/ego", update_period=0.0, height=256, width=256, data_types=["rgb"],
-                    renderer_cfg=IsaacRtxRendererCfg(), spawn=sim_utils.PinholeCameraCfg(focal_length=14.0, horizontal_aperture=20.955, clipping_range=(0.05, 5.0)),
-                    offset=CameraCfg.OffsetCfg(pos=(0.04485, 0.0, 0.35325), rot=(0.63554, -0.63554, 0.30998, -0.30998), convention="ros"))
+                    renderer_cfg=IsaacRtxRendererCfg(), spawn=sim_utils.PinholeCameraCfg(focal_length=12.0, horizontal_aperture=20.955, clipping_range=(0.05, 5.0)),
+                    offset=CameraCfg.OffsetCfg(pos=(0.04485, 0.0, 0.35325), rot=(0.6509, -0.6509, 0.27629, -0.27629), convention="ros"))
 
 
 @configclass

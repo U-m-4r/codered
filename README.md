@@ -46,11 +46,9 @@ on that data, and **prove** that the human videos are what made the robot better
 | GR00T fine-tune: B and C, 5,000 steps each, 1.3 h each on an A40 | Dec 13 | ✅ done ([training report](results/round1_2026-12-13/training_report.json)) |
 | First evaluation of A, B and C: 180 test runs | Dec 13 | ✅ done ([results](results/round1_2026-12-13/report.md)) |
 | **Round 2:** 60 new clips, one per layout (L01 to L48 train, L49 to L60 test only) | Dec 28 | ✅ done, all 60 tracked |
-| Robot plans: full sorts in the physics check for 46/48 human and 91/95 random plans | Dec 28 | ✅ done |
-| Camera recording: 46/48 human and 47/50 control demos sorted all 3 cubes | Dec 28 | ✅ done |
-| Datasets for GR00T N1.6: 46 human + 46 control demos, every demo from its own layout ([checks](data/qa_report.md)) | Dec 28 | ✅ done |
-| 30 new test scenes: 12 from our test clips, 18 random | Dec 28 | ✅ done |
-| Training, testing and pod scripts moved to GR00T N1.6 | Dec 28 | ✅ done |
+| Robot changed from the fixed GR1 to a **Unitree G1 that walks to the table and balances while it sorts** | Dec 28 | ✅ done |
+| Physics check on the G1, walking in first: 43/48 video layouts fully sorted, 136/144 cubes, no falls | Dec 28 | ✅ done |
+| Camera recording, datasets, 30 new test scenes (12 from our test clips, 18 random) for the G1 | Dec 28 | 🔄 in progress |
 | Round 2: train B and C, test A, B and C on the rented GPU | Dec 28 | ⬜ todo |
 
 ---
@@ -86,9 +84,12 @@ python retarget\summarise.py                # checks motion between waypoints, s
 Settings: `configs/camera_table.yaml` (measurements), `configs/split.yaml` (train/test split), `configs/retarget.yaml` (robot, scaling, grip, limits).
 
 Things to know:
-- **Robot: GR1T2 with a fixed base.**
+- **Robot: Unitree G1 with three-finger hands, free to fall.** NVIDIA's Agile policy (it comes with Isaac Lab, we did not train it) moves the legs: it walks the robot to the table and keeps it balanced. Our plans, and later GR00T, move the waist, arms and hands.
+- While it sorts, two small helpers run for every brain alike: `sim/steady.py` shifts the arm joints so that the hands stay in place although the body sways, and the robot steps back to its place if it drifts. GR00T sees and commands the arms as if the body stood still.
+- **Limitation:** these helpers and the walk use the body's exact position from the simulator (never cube positions, and GR00T never gets it). A real robot would have to estimate it.
+- The robot starts 1.1 to 1.6 m from the table. The walk itself is not learned from our videos.
 - The table layout is scaled to **63 % front to back and 85 % side to side** to fit the robot's reach.
-- The hand has only 6 motors, so its finger joints are linked. Both grips (`configs/grips_gr1t2.json`) were picked by testing 64 candidates in the simulator.
+- The grip (`configs/grips_g1.json`) was picked from about 17,000 computed ones: 8 finalists were tried in the simulator. The right hand mirrors the left.
 - Lift height is **estimated from the cube's apparent size** (a few cm accuracy), so it is no longer a pure guess.
 - Table coordinates are left-handed; `retarget/real2sim.py` converts them..
 
@@ -99,13 +100,14 @@ sim\run.ps1 replay.py --kind human            # physics only: does the robot rea
 sim\run.ps1 record.py --kind human --max_envs 6
 sim\run.ps1 record.py --kind control --max_envs 6 --limit 50
 python dataset\to_lerobot.py                 # laptop env: -> data/lerobot/human and data/lerobot/control
+python train\ranges.py                       # GR00T env: joint ranges, the same for both sets
 python dataset\provenance.py                 # laptop env: which video did each demo come from? -> data/provenance.csv
 python dataset\qa_checks.py                  # laptop env: is the data sound? -> data/qa_report.md
 python tests\test_dataset_loads.py           # GR00T env: does GR00T read both sets?
 ```
 - Each recording run took about 9 minutes on an RTX 4050 laptop (6 GB) with other apps closed. Finished demos are skipped if you restart.
 - Only demos with all 3 cubes in the right bins are kept. Per-demo physics results: `data/waypoints/sim_check_*.json`.
-- Round 2: `L08_clip_08` and `L32_clip_32` lost a cube in the simulator, so B has 46 demos and C was cut to 46 too. In both sets every demo has its own layout (round 1: 10 layouts for B, 44 for C).
+- In both sets every demo has its own layout (round 1: 10 layouts for B, 44 for C).
 - Test layout L50 was filmed with red and green swapped compared with its card. We use what the video shows.
 - The cube's weight (80 g) and friction are assumed, not measured.
 
@@ -236,7 +238,8 @@ Also save an annotated debug video per clip (boxes, hand points, phase labels).
 
 ### Stage 6 — GR00T fine-tuning (`train/`, GPU pod)
 - **GR00T N1.6** (3B), official recipe of the pinned release (`n1.6.1-release`). Vision and the lower 12 language layers stay frozen; the top 4 language layers, the state/action layers and the action model are trained (1.62 of 3.29 billion numbers). Round 1 used N1.5.
-- NVIDIA's own pretrained GR1 profile is used unchanged for A, B and C: same camera, joints, 16 moves ahead, same joint scaling. It expects 3 waist joints, which stay at 0 on our fixed robot.
+- NVIDIA's own G1 profile (`unitree_g1`) is used unchanged: head camera, 43 joint positions in; arms, hands, waist, hip height and walking command out, 30 moves ahead. The last two are constant in our demos.
+- NVIDIA's model file has no joint ranges for this profile, so they come from both of our datasets together (`train/ranges.py`) and are the same for A, B and C. Brain A is NVIDIA's weights plus these ranges (`train/base_g1.py`).
 - The N1.6 weights are licensed by NVIDIA for non-commercial use.
 - Batch 32, 5,000 steps, checkpoint every 1,000, fixed seed (`configs/train.yaml`).
 - `train.py human` → **B**, `train.py control` → **C**: identical settings, only the dataset differs.
@@ -250,7 +253,7 @@ Also save an annotated debug video per clip (boxes, hand points, phase labels).
 - `eval/run_all.py`: GR00T inference server ↔ Isaac Sim client. Inputs: head-camera RGB + proprioception + instruction only. Execute action chunks; record every rollout to mp4.
 - Policies: **A** base · **B** human-adapted · **C** matched control — **same seeds** for all.
 - 30 held-out scenes per policy, then the same 30 with changed light, table and cube shades.
-- The robot's base is fixed in place, so falls cannot happen; report it that way.
+- Round 2: the G1 can fall, and falls are counted. In round 1 the base was fixed.
 - Metrics per episode: correct cubes (0–3) · full success · fell · drops · retries · completion time.
 
 ### Round 1 results (Dec 13, GR00T N1.5)

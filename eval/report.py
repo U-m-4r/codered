@@ -59,7 +59,8 @@ def main():
     own = sum(s["source"] == "our clip" for s in json.loads((ROOT / "data/eval_layouts.json").read_text())["test"])
     md += ["Brackets: 95 % range. If it includes 0, the difference could be chance.", "",
            "## Limits", "- Simulation only. Cube weight and friction are assumed.",
-           "- The robot's base is fixed in place, so it cannot fall. Zero falls is not a result about balance.",
+           "- The robot stands freely and can fall. Walking and balance come from NVIDIA's Agile policy, the same for every brain, so few falls say nothing about our training.",
+           "- To stay in its place at the table, the robot uses its exact body position from the simulator (never cube positions). A real robot would have to estimate it.",
            f"- {own} of the 30 scenes come from our own held-out clips, one layout each; the others are random, like the plans brain C was trained on. That favours C, not B.",
            "- The light changes per group of scenes, not per scene."]
     a.out.mkdir(parents=True, exist_ok=True)

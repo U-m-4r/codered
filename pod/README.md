@@ -1,14 +1,14 @@
 # Renting the GPU, step by step
 
-Robot: GR1T2 with a fixed base. Model: GR00T N1.6. Demos: round 2, 46 per brain, each from its own layout.
+Robot: Unitree G1 that walks to the table and balances (NVIDIA's Agile policy). Model: GR00T N1.6. Demos: round 2, each from its own layout.
 
 ## Before (free)
 1. Laptop, once: make a key with `ssh-keygen -t ed25519 -f $HOME\.ssh\runpod`, then paste the content of `runpod.pub` (never the file without `.pub`) into RunPod > Settings > SSH public keys.
 
 ## Rent
-2. Storage > New network volume: 150 GB in a data centre that has the A40 or RTX A6000 (a full N1.6 checkpoint is about 23 GB and two exist for a moment while saving). **Billing starts here.**
+2. Storage > New network volume: 150 GB in a data centre that has the RTX 6000 Ada (or RTX A6000 / A40; a full N1.6 checkpoint is about 23 GB and two exist for a moment while saving). **Billing starts here.**
 3. Deploy a pod with that volume:
-   - 1 x A40 or RTX A6000 (48 GB), Secure Cloud, on-demand
+   - 1 x RTX 6000 Ada, or RTX A6000 / A40 (48 GB), Secure Cloud, on-demand
    - Template: a RunPod PyTorch one with Ubuntu 22.04 or 24.04
    - Container disk 60 GB, network volume at `/workspace`
    - Environment variable `NVIDIA_DRIVER_CAPABILITIES` = `all`
@@ -17,7 +17,7 @@ Robot: GR1T2 with a fixed base. Model: GR00T N1.6. Demos: round 2, 46 per brain,
 
 ## Set up (on the pod)
 ```
-git clone -b round2 https://github.com/U-m-4r/codered.git /workspace/codered
+git clone -b g1 https://github.com/U-m-4r/codered.git /workspace/codered
 bash /workspace/codered/pod/setup.sh
 ```
 Laptop, in the repo folder: `pod\copy.ps1 upload -Address ADDRESS -Port PORT`
