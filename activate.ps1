@@ -17,4 +17,10 @@ if (-not (Test-Path "$root\.venv\Scripts\Activate.ps1")) {
     return
 }
 . "$root\.venv\Scripts\Activate.ps1"
+$works = $false
+try { python -c "pass" 2>$null; $works = $LASTEXITCODE -eq 0 } catch {}
+if (-not $works) {
+    Write-Host "The environment does not start. Was the folder moved? Run .\setup.ps1 again, it repairs this." -ForegroundColor Yellow
+    return
+}
 Write-Host "codered env active ($(python --version 2>&1)) - caches in $root" -ForegroundColor Green

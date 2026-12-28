@@ -15,8 +15,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 WIN = sys.platform == "win32"
-GROOT_PY = os.environ.get("GR00T_PYTHON", "E:/gr00t/env_gr00t/Scripts/python.exe" if WIN else "/workspace/env_gr00t/bin/python")
-ISAAC_PY = os.environ.get("ISAAC_PYTHON", "/workspace/env_isaacsim/bin/python")
+NEAR = ROOT.parent                                          # GR00T and Isaac Sim are expected next to this repo, on the laptop and on the pod
+GROOT_HOME = Path(os.environ.get("GR00T_HOME", NEAR / "gr00t" if WIN else NEAR))
+GROOT_PY = os.environ.get("GR00T_PYTHON", str(GROOT_HOME / ("env_gr00t/Scripts/python.exe" if WIN else "env_gr00t/bin/python")))
+ISAAC_PY = os.environ.get("ISAAC_PYTHON", str(NEAR / "env_isaacsim/bin/python"))      # Windows uses sim/run.ps1 and ISAAC_HOME instead
 
 
 def setting(name):
@@ -44,13 +46,15 @@ def main():
     a, extra = p.parse_known_args()                          # the rest goes to sim/evaluate.py
     env = {**os.environ, "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1", "OMNI_KIT_ACCEPT_EULA": "YES"}
     if WIN:
-        env.setdefault("HF_HOME", "E:/gr00t/cache/huggingface")
+        env.setdefault("HF_HOME", str(GROOT_HOME / "cache/huggingface"))
     sim_env = dict(env)
     if not WIN:                                              # what activating the environment would do, plus NVIDIA's fix for crashes at start-up
         venv = Path(ISAAC_PY).parent.parent
         sim_env.update(VIRTUAL_ENV=str(venv), PATH=f"{venv}/bin:{env['PATH']}", OMNI_KIT_ALLOW_ROOT="1")
         if shim := next(venv.glob("lib/python*/site-packages/isaacsim/**/libcarb.env.shim.so"), None):
             sim_env["LD_PRELOAD"] = str(shim)
+    if not Path(GROOT_PY).exists():
+        sys.exit(f"STOP: GR00T's Python is not at {GROOT_PY}. Set GR00T_HOME (its folder) or GR00T_PYTHON.")
     bad = []
     for brain in a.brains:
         model = a.model or (None if setting(brain) == "null" else str(ROOT / setting(brain)))

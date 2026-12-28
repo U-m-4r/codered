@@ -78,6 +78,7 @@ if ! have $MODEL/ready $MODEL_REV; then
 fi
 
 say "6/6 Isaac Sim and Isaac Lab (the big one)"
+export OMNI_KIT_ACCEPT_EULA=YES                                  # NVIDIA Omniverse licence, accepted by the team (Dec 2026); without this the setup waits for an answer
 checkout $W/IsaacLab https://github.com/isaac-sim/IsaacLab.git refs/tags/$LAB_TAG $LAB_COMMIT
 LOCK=$(sha256sum < $REPO/pod/isaac.lock.txt | cut -c1-16)
 if ! have $W/env_isaacsim/ready "$LOCK"; then

@@ -6,7 +6,7 @@ python eval/run_all.py          # A, B, C on 30 unseen scenes, then the same 30 
 python eval/report.py           # -> outputs/eval/report.md
 python eval/failures.py outputs/eval   # where do cubes get lost? charts and tables (laptop environment)
 ```
-`run_all.py` switches between the GR00T and Isaac environments itself (set `GR00T_PYTHON` and `ISAAC_PYTHON` if they are elsewhere). Run it again after an interruption.
+`run_all.py` switches between the GR00T and Isaac environments itself (expected next to this repo; otherwise set `GR00T_HOME` and `ISAAC_HOME`, or on Linux `GR00T_PYTHON` and `ISAAC_PYTHON`). Run it again after an interruption.
 
 - The brain gets one camera picture, its own joint angles and the instruction. `eval/serve.py` refuses anything else. Cube positions go only to the referee (`eval/scoring.py`).
 - Full sort: all three cubes rest in their own bins, flat or tilted, for 1 s within 60 s. Settings: `configs/eval.yaml`, fixed before any brain was scored.

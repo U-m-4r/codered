@@ -61,6 +61,8 @@ cd codered
 . .\activate.ps1     # every new terminal
 ```
 
+Moved or renamed the folder? Run `.\setup.ps1` again; it repairs the environment.
+
 Add a package (env active): `uv pip install <package>` and add it to `requirements-laptop.txt`.
 
 If PowerShell blocks scripts: `Set-ExecutionPolicy -Scope Process Bypass` (current window only).
@@ -85,7 +87,7 @@ Things to know:
 - Table coordinates are left-handed; `retarget/real2sim.py` converts them..
 
 ### Run steps 4 and 5
-Needs Isaac Sim + Isaac Lab. `sim\run.ps1` activates our install at `E:\isaacsim`; change that path if yours is elsewhere.
+Needs Isaac Sim + Isaac Lab. Nothing depends on a drive letter: put `isaacsim` (and `gr00t`) in the same folder as this repo, or set `ISAAC_HOME` (and `GR00T_HOME`) to where they are. Exact versions: [configs/versions.yaml](configs/versions.yaml).
 ```powershell
 sim\run.ps1 replay.py --kind human            # physics only: does the robot really sort the cubes?
 sim\run.ps1 record.py --kind human --max_envs 6

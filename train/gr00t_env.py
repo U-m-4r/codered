@@ -9,8 +9,10 @@ import sys
 import types
 from pathlib import Path
 
-GR00T = Path(os.environ.get("GR00T_DIR", "E:/gr00t/Isaac-GR00T" if sys.platform == "win32" else "/workspace/Isaac-GR00T"))
-BASE = os.environ.get("GR00T_BASE", "E:/gr00t/checkpoints/GR00T-N1.5-3B" if sys.platform == "win32" else "/workspace/checkpoints/GR00T-N1.5-3B")
+NEAR = Path(__file__).resolve().parent.parent.parent                   # the folder that holds this repo; GR00T is expected next to it
+HOME = Path(os.environ.get("GR00T_HOME", NEAR / "gr00t" if sys.platform == "win32" else NEAR))
+GR00T = Path(os.environ.get("GR00T_DIR", HOME / "Isaac-GR00T"))
+BASE = os.environ.get("GR00T_BASE", str(HOME / "checkpoints/GR00T-N1.5-3B"))
 sys.path.insert(0, str(GR00T / "scripts"))
 
 

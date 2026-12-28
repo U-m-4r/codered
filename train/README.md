@@ -1,6 +1,6 @@
 # Step 6: training
 
-Run inside the GR00T environment. On the pod set `GR00T_DIR` and `GR00T_BASE` if they are not in `/workspace`.
+Run inside the GR00T environment. GR00T and its model are expected next to this repo; otherwise set `GR00T_DIR` and `GR00T_BASE`.
 ```
 python train/train.py human        # brain B, our videos
 python train/train.py control      # brain C, random plans

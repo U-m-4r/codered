@@ -4,7 +4,7 @@ test    30 scenes: 4 from our held-out clips (layouts 11 and 12) + 26 new random
 tuning   6 scenes: for choosing settings. Never reported.
 A random scene is refused if it looks like any training scene of B or C (same bin order and every cube within 8 cm), or if the
 arm could not sort it even with perfect knowledge. The scripted solutions go to tests/out/eval_plans, only to check in the simulator
-that every scene can be done (sim\\run.ps1 replay.py --kind E:\\codered\\tests\\out\\eval_plans). No brain ever sees them.
+that every scene can be done (sim\\run.ps1 replay.py --kind <repo>\\tests\\out\\eval_plans). No brain ever sees them.
 """
 import json
 import shutil

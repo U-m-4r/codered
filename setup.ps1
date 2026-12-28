@@ -18,6 +18,14 @@ if (-not (Test-Path $uv)) {
 & $uv python install 3.11
 if (-not (Test-Path "$root\.venv\Scripts\python.exe")) {
     & $uv venv "$root\.venv" --python 3.11
+} else {
+    # The environment stores full paths, so it stops working when the folder is moved or renamed. This repairs it and keeps the packages.
+    $works = $false
+    try { & "$root\.venv\Scripts\python.exe" -c "pass" 2>$null; $works = $LASTEXITCODE -eq 0 } catch {}
+    if (-not $works) {
+        Write-Host "The folder was moved: repairing .venv ..."
+        & $uv venv "$root\.venv" --python 3.11 --allow-existing
+    }
 }
 
 # 3. Packages

@@ -1,12 +1,16 @@
 """Save the GR1T2 hands' real collision shapes and finger couplings to configs/hand_gr1t2.json."""
 import json
+import os
+from pathlib import Path
 import numpy as np
 from isaacsim import SimulationApp
-app = SimulationApp({"headless": True, "extra_args": ["--portable-root", "E:/isaacsim/kit_data"]})
+ROOT = Path(__file__).resolve().parent.parent
+ISAAC = Path(os.environ.get("ISAAC_HOME", ROOT.parent / "isaacsim"))
+app = SimulationApp({"headless": True, "extra_args": ["--portable-root", str(ISAAC / "kit_data")]})
 from pxr import Usd, UsdPhysics, UsdGeom
 from scipy.spatial import ConvexHull
 import omni.usd
-omni.usd.get_context().open_stage(json.load(open("E:/codered/configs/robot_gr1t2.json"))["url"])
+omni.usd.get_context().open_stage(json.loads((ROOT / "configs/robot_gr1t2.json").read_text())["url"])
 for _ in range(30): app.update()
 st = omni.usd.get_context().get_stage()
 xf, out = UsdGeom.XformCache(), dict(coupled={}, hulls={})
@@ -29,6 +33,6 @@ for p in Usd.PrimRange(st.GetPseudoRoot(), Usd.TraverseInstanceProxies()):
             while len(keep) < min(64, len(h)) and d.max() > 0.0015:
                 keep.append(int(d.argmax())); d = np.minimum(d, np.linalg.norm(h - h[keep[-1]], axis=1))
             out["hulls"][n] = h[keep].round(5).tolist()
-json.dump(out, open("E:/codered/configs/hand_gr1t2.json", "w"))
+json.dump(out, open(ROOT / "configs/hand_gr1t2.json", "w"))
 print("[hand]", out["coupled"]); print("[hand]", {k: len(v) for k, v in out["hulls"].items()})
 app.close()
