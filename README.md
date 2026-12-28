@@ -272,8 +272,11 @@ Same 30 scenes with changed light, table and cube shades:
 What it means (corrected count):
 - **Training works.** B places 38.9 points more cubes than A (95 % range +25.6 to +52.2).
 - **We cannot yet say our videos beat random plans.** C did better than B: 15.6 points more cubes in the normal scenes (range -2.2 to +33.3, so this could be chance) and 28.9 more with changed looks (+11.1 to +46.7, a clear gap).
+- **Where B loses cubes:** it lifts 59 of 90 but gets only 35 into the right bin, so carrying and releasing is its biggest gap ([failure analysis](results/round1_2026-12-13/failures.md)).
 - **A possible reason, not proven:** both have 44 demos, but B's cover only 10 layouts and C's cover 44.
 - Falls are left out: the base is fixed, so the robot cannot fall.
+
+![How far each cube got](results/round1_2026-12-13/failures_steps.png)
 
 Full report, raw scores per scene and loss curves: [results/round1_2026-12-13](results/round1_2026-12-13/).
 

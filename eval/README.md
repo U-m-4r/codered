@@ -4,6 +4,7 @@
 python eval/make_layouts.py     # once: the fixed test scenes -> data/eval_layouts.json (already done, do not redo after training)
 python eval/run_all.py          # A, B, C on 30 unseen scenes, then the same 30 with changed light, table and cube shades
 python eval/report.py           # -> outputs/eval/report.md
+python eval/failures.py outputs/eval   # where do cubes get lost? charts and tables (laptop environment)
 ```
 `run_all.py` switches between the GR00T and Isaac environments itself (set `GR00T_PYTHON` and `ISAAC_PYTHON` if they are elsewhere). Run it again after an interruption.
 
