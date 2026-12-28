@@ -17,7 +17,7 @@ a = p.parse_args()
 
 import numpy as np
 import isaaclab.sim as sim_utils
-from layout import COLOURS, CUBE, PHYSICS_HZ, PARTS, ROOT, TABLE_TOP, Trajectory, in_bin, load
+from layout import COLOURS, CUBE, PHYSICS_HZ, PARTS, ROOT, TABLE_TOP, Trajectory, arrivals, in_bin, load
 
 plans = [d for d in load(a.kind) if not a.ids or d["source_id"] in a.ids]
 cfg = sim_utils.SimulationCfg(device=a.device, dt=1 / PHYSICS_HZ)
@@ -37,7 +37,11 @@ with launch_simulation(cfg, a):
         batch = batch + [batch[-1]] * (n - real)
         lay = [dict(bins=d["bins"], cubes={c: (np.array(v) + np.r_[rng.uniform(-1, 1, 2) * a.jitter_mm / 1000, 0]).tolist() for c, v in d["cubes"].items()}) for d in batch]
         tr = [Trajectory(d) for d in batch]
-        ws.reset(lay, np.stack([x(0) for x in tr]))
+        q0 = np.stack([x(0) for x in tr])
+        ws.reset(lay, q0, arrivals([d["source_id"] for d in batch]))
+        ws.walk_in(q0)
+        arrived = ws.pose()
+        print("[walk] stopped off its place by up to", np.abs(arrived[:, [0, 1, 3]] * [1000, 1000, 57.3]).max(0).round(), "mm, mm, deg; moved cubes:", int((np.abs(ws.cubes() - np.array([[l["cubes"][c] for c in COLOURS] for l in lay])).max((1, 2)) > 0.005).sum()), "fallen:", int((arrived[:, 2] < 0.55).sum()), flush=True)
         t, note = 0.0, [{} for _ in batch]
         todo, drift = [list(x.events) for x in tr], np.zeros((n, 3))
         if a.compare:
@@ -79,5 +83,6 @@ with launch_simulation(cfg, a):
             r = res[m::4]
             print(f"[compare] {name}: full {sum(x['success'] for x in r)}/{len(r)}, cubes {sum(sum(x['cubes'].values()) for x in r)}/{3 * len(r)}, fell {sum(x['fell'] for x in r)}, drift median {np.median([x['drift'] for x in r], 0)} worst {np.max([x['drift'] for x in r], 0)} (mm, mm, deg)", flush=True)
     print(f"[replay] {a.kind} (jitter {a.jitter_mm:g} mm): {sum(r['success'] for r in res)}/{len(res)} full sorts, {sum(sum(r['cubes'].values()) for r in res)}/{3 * len(res)} cubes", flush=True)
-    if not a.ids and not a.jitter_mm and a.kind in ("human", "control"):
+    (ROOT / "tests/out/last_replay.json").write_text(json.dumps(res))
+    if not a.ids and not a.jitter_mm and not a.compare and a.kind in ("human", "control"):
         (ROOT / f"data/waypoints/sim_check_{a.kind}.json").write_text(json.dumps(res, indent=1))

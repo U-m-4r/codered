@@ -91,7 +91,7 @@ class Arm:
     """IK for one arm plus the waist's turn and lean; the walking policy owns the legs. The waist is used only as far as the arm needs it.
     The grip is given in the hand link's frame: its centre, its axis (fingers to thumb) and which way is down."""
 
-    def __init__(self, robot, side, grip_centre, grip_axis, grip_down, hand_points=None, floor=None, inward_deg=None, waist=((-0.4, 0.4), (0.0, 0.26))):
+    def __init__(self, robot, side, grip_centre, grip_axis, grip_down, hand_points=None, floor=None, inward_deg=None, waist=((-0.001, 0.001), (0.0, 0.26))):
         self.r, self.side, self.link = robot, side, f"{side}_wrist_yaw_link"
         chain = robot.chain(self.link)
         self.names = [j["name"] for j in chain if j["moves"] and (j["name"].startswith(side) or j["name"] in WAIST)]

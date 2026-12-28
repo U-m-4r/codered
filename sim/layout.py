@@ -32,6 +32,12 @@ def in_bin(cube_xyz, bin_xyz):
     return (np.abs(d[..., 0]) < lim) & (np.abs(d[..., 1]) < lim) & (d[..., 2] < HIGHEST_REST) & (d[..., 2] > 0)
 
 
+def arrivals(names):
+    """Where the robot starts walking: somewhere 1.1 to 1.6 m before the table, a little to the side, a little turned. Fixed by the scene's name."""
+    import zlib
+    return np.array([np.random.default_rng(zlib.crc32(n.encode())).uniform([-1.6, -0.25, -0.3], [-1.1, 0.25, 0.3]) for n in names])
+
+
 class Trajectory:
     """Joint targets over time, straight from a waypoint file."""
 

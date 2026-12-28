@@ -228,7 +228,7 @@ def convert(job):
 if __name__ == "__main__":
     for kind in sys.argv[1:] or ["human", "control"]:
         files = [f for f in sorted(SRC[kind].glob("*.json"))]
-        with Pool(8) as pool:
+        with Pool(10) as pool:
             res = pool.map(convert, [(kind, f) for f in files], chunksize=2)
         tr = [r for r in res if r[1] == "train"]
         print(f"{kind}: {sum(r[2]['accepted'] for r in tr)} of {len(tr)} plans fully reachable, {len(res) - len(tr)} test layouts (positions only)")

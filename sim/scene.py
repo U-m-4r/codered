@@ -18,7 +18,7 @@ from isaaclab_physx.renderers import IsaacRtxRendererCfg
 from isaaclab_physx.sim.schemas import PhysxRigidBodyCfg
 from isaaclab_physx.sim.spawners.materials import PhysxRigidBodyMaterialCfg
 from steady import Steady
-from layout import COLOURS, CUBE, HIP_HEIGHT, JOINTS, TABLE_EDGE, TABLE_TOP, write_bin_usd
+from layout import COLOURS, CUBE, HIP_HEIGHT, JOINTS, PHYSICS_HZ, TABLE_EDGE, TABLE_TOP, write_bin_usd
 
 RGB = dict(red=(0.80, 0.05, 0.05), green=(0.05, 0.55, 0.10), blue=(0.05, 0.15, 0.75))
 CUBE_KG, FRICTION = 0.08, 1.0
@@ -26,7 +26,7 @@ AGILE = f"{ISAACLAB_NUCLEUS_DIR}/Policies/Agile/agile_locomotion.pt"
 LEGS = [".*_hip_.*_joint", ".*_knee_joint", ".*_ankle_.*_joint"]
 SEEN = [".*_shoulder_.*_joint", ".*_elbow_joint", ".*_wrist_.*_joint", *LEGS, "waist_.*_joint"]
 POLICY_EVERY = 4                                         # physics steps (200 Hz) per answer of the walking policy (50 Hz)
-STOP_SHORT = 0.075                                       # the policy ignores very slow commands and stops this far before the goal
+STOP_SHORT = 0.12                                        # the policy ignores very slow commands and stops this far before the goal (arms in the waiting pose)
 # Isaac Lab allows the fingers 300 N m; these are the real motors' limits from Unitree's own robot file.
 _HANDS = ImplicitActuatorCfg(joint_names_expr=[".*_hand_.*"], stiffness=20.0, damping=1.0, armature=0.001, joint_effort_limit={".*_hand_thumb_0_joint": 2.45, ".*_hand_(index|middle)_.*": 1.4, ".*_hand_thumb_[12]_joint": 1.4})
 
@@ -71,6 +71,7 @@ class Workspace:
         self.legs, self.seen = self.robot.find_joints(LEGS)[0], self.robot.find_joints(SEEN)[0]
         self.default = self.robot.data.default_joint_pos.torch.clone()
         self.policy = torch.jit.load(retrieve_file_path(AGILE), map_location=self.dev).eval()
+        self.warm = False
         self.steady, self.fix, self.keep = Steady(num_envs), np.ones(num_envs, bool), np.ones(num_envs, bool)
 
     def _pose(self, obj, xyz):
@@ -102,6 +103,11 @@ class Workspace:
         self.steady.reset()
         self.scene.reset()
         self.scene.update(self.dt)
+        if not self.warm:                                                         # the first reset after start-up leaves some copies with leftover forces
+            self.warm = True
+            for _ in range(20):
+                self.step(q0)
+            self.reset(layouts, q0, start)
 
     @torch.inference_mode()
     def _balance(self):
@@ -151,6 +157,22 @@ class Workspace:
             v = np.clip(v * [2.0, 2.0, 4.0], [-0.3, -0.3, -0.8], [0.3, 0.3, 0.8]) * self.keep[:, None]
             self.command[:, :3] = torch.as_tensor(v, dtype=torch.float32, device=self.dev)
         self.step(self.now, render)
+
+    def walk_in(self, q_wait, seconds=9.0, each=None):
+        """Walks from wherever it was put to its place at the table, arms in the waiting pose, and settles. each(): called after every 1/50 s."""
+        for k in range(int(seconds * PHYSICS_HZ)):
+            if k % POLICY_EVERY == 0:
+                self.walk_to()
+                if each and k:
+                    each()
+            self.step(q_wait, render=bool(each) and k % POLICY_EVERY == POLICY_EVERY - 1)
+
+    def as_planned(self):
+        """Measured joints without the sway correction: what they would be if the body stood still in its place. This is what GR00T sees and answers in."""
+        q = self.joints().astype(float)
+        for k, a in enumerate(self.steady.arms):
+            q[:, a.ids[3:]] -= self.steady.d[:, k]
+        return q
 
     def joints(self):
         return self.robot.data.joint_pos.torch[:, self.ids].cpu().numpy()
