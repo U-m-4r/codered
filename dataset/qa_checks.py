@@ -77,7 +77,7 @@ def scene_gap(a, b):
 
 def main():
     md, wrong, sets, scenes = ["# Training data checks", "", "Made by `dataset/qa_checks.py`.", ""], [], {}, []
-    for kind in ("human", "control"):
+    for kind in sys.argv[1:] or ["human"]:
         p = D / "lerobot" / kind
         eps = [json.loads(x) for x in (p / "meta/episodes.jsonl").read_text().splitlines()]
 
@@ -93,19 +93,20 @@ def main():
             wrong += [f"{kind} {e['source_id']}: {CHECKS[b]}" for b in r[0]]
         scenes += [(kind, e["source_id"], json.loads((D / f"waypoints/{kind}/{e['source_id']}.json").read_text())) for e in eps]
 
-    md += ["| Check, per demo | Our videos (B) | Random plans (C) |", "|---|---|---|"]
+    md += ["| Check, per demo | " + " | ".join(dict(human="Our videos (B)", control="Random plans (C)")[k] for k in sets) + " |", "|---|" + "---|" * len(sets)]
     for c, text in CHECKS.items():
         md.append(f"| {text} | " + " | ".join(f"{sum(c not in r[0] for r in s['res'])}/{len(s['res'])}" for s in sets.values()) + " |")
 
-    B, C = sets["human"], sets["control"]
+    every = list(sets.values())
+    counts = lambda f: " and ".join(str(f(s)) for s in every)
     test = json.loads((D / "eval_layouts.json").read_text())
     near = {i["id"]: min((scene_gap(i, w), k, s) for k, s, w in scenes) for g in ("test", "tuning") for i in test[g]}
     closest = min(near, key=lambda i: near[i][0])
     index_ok = all(s["res"][0][3] == 0 and all(b[3] == a[4] + 1 for a, b in zip(s["res"], s["res"][1:])) for s in sets.values())
     motions = [r[2] for s in sets.values() for r in s["res"]]
-    whole = [("Both sets have the same number of demos", len(B["eps"]) == len(C["eps"]), f"{len(B['eps'])} and {len(C['eps'])}"),
-             ("Every demo of both sets has the same, single instruction", {len(e["tasks"]) for s in sets.values() for e in s["eps"]} == {1} == {len({str(e["tasks"]) for s in sets.values() for e in s["eps"]})}, B["eps"][0]["tasks"][0]),
-             ("Row numbers run on without gaps", index_ok, f"{B['res'][-1][4] + 1} and {C['res'][-1][4] + 1} rows"),
+    whole = [("Every set has the same number of demos" if len(every) > 1 else "Number of demos", len({len(s["eps"]) for s in every}) == 1, counts(lambda s: len(s["eps"]))),
+             ("Every demo has the same, single instruction", {len(e["tasks"]) for s in sets.values() for e in s["eps"]} == {1} == {len({str(e["tasks"]) for s in sets.values() for e in s["eps"]})}, every[0]["eps"][0]["tasks"][0]),
+             ("Row numbers run on without gaps", index_ok, counts(lambda s: s["res"][-1][4] + 1) + " rows"),
              ("No demo appears twice", len(set(motions)) == len(motions), f"{len(set(motions))} different movements"),
              ("No test layout (49 to 60) in the training data", not any(e["layout_id"] in TEST_LAYOUTS or e["source_id"][:3] in TEST_LAYOUTS for s in sets.values() for e in s["eps"]), ""),
              (f"No test scene repeats a training scene (worst cube within {SAME_SCENE_M * 100:.0f} cm)", near[closest][0] > SAME_SCENE_M,
@@ -119,7 +120,7 @@ def main():
     leads = [r[1] for s in sets.values() for r in s["res"] if r[1] is not None]
     if leads:
         md += ["", f"Commands lead the measured joints by {' to '.join(f'{x / FPS:.2f}' for x in sorted({min(leads), max(leads)}))} s."]
-    md += [f"Layouts: {len({e['layout_id'] for e in B['eps']})} for B, {len({e['layout_id'] for e in C['eps']})} for C.",
+    md += ["Layouts: " + counts(lambda s: len({e["layout_id"] for e in s["eps"]})) + ".",
            "What happened to every clip: `data/provenance.csv`.", "", f"**{'Everything is fine.' if not wrong else f'{len(wrong)} problems:'}**"] + [f"- {w}" for w in wrong]
     (D / "qa_report.md").write_text("\n".join(md) + "\n", encoding="utf8", newline="\n")
     print("\n".join(md))

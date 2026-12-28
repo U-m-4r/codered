@@ -31,7 +31,7 @@ import gr00t.experiment.experiment as nv
 
 ROOT = Path(__file__).resolve().parent.parent
 TEST_CLIPS = yaml.safe_load((ROOT / "configs/split.yaml").read_text(encoding="utf8"))["test_clips"]
-RANGES = ("stats.json", "relative_stats.json")               # same files for both brains, see train/ranges.py
+RANGES = ("stats.json", "relative_stats.json")               # joint ranges, see train/ranges.py
 TEST_LAYOUTS = {f.name[:3] for c in TEST_CLIPS for f in (ROOT / "data/extracted").glob(f"L*_clip_{c:02d}.json")}
 
 
@@ -47,9 +47,9 @@ def check_data(path):
     n = len([f for f in files if f.suffix == ".parquet"]), len([f for f in files if f.suffix == ".mp4"])
     if n != (len(eps), len(eps)):
         sys.exit(f"STOP: {len(eps)} demos listed but {n[0]} data files and {n[1]} videos found")
-    mine, other = ([(path.parent / k / "meta" / r).read_bytes() if (path.parent / k / "meta" / r).exists() else k for r in RANGES] for k in ("human", "control"))
-    if mine != other:
-        sys.exit("STOP: both datasets need the same joint ranges. Run python train/ranges.py")
+    mine, first = ([(path.parent / k / "meta" / r).read_bytes() if (path.parent / k / "meta" / r).exists() else None for r in RANGES] for k in (path.name, "human"))
+    if None in mine or mine != first:
+        sys.exit("STOP: joint ranges are missing or not those of brain B. Run python train/ranges.py")
     h = hashlib.sha256()
     for f in files:
         h.update(f.relative_to(path).as_posix().encode() + f.read_bytes())

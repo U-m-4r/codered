@@ -94,5 +94,5 @@ if ! have $W/env_isaacsim/ready "$LOCK"; then
 fi
 
 say "Done. Used in /workspace: $(du -sh --exclude=lost+found $W 2>/dev/null | cut -f1)"
-[ -f $REPO/data/lerobot/human/meta/info.json ] && [ -f $REPO/data/lerobot/control/meta/info.json ] || echo "Still missing: the demos. Run pod\\copy.ps1 upload on the laptop."
+[ -f $REPO/data/lerobot/human/meta/stats.json ] || echo "Still missing: the demos. Run pod\\copy.ps1 upload on the laptop."
 echo "Next: bash $REPO/pod/check.sh"

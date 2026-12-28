@@ -1,4 +1,4 @@
-"""GR00T N1.6's own loader on both datasets: shapes, finite values, the instruction, the shared joint ranges, and the training transforms.  GR00T environment."""
+"""GR00T N1.6's own loader on our dataset: shapes, finite values, the instruction, the shared joint ranges, and the training transforms.  GR00T environment."""
 import json
 import sys
 from pathlib import Path
@@ -16,7 +16,7 @@ TASK = "sort the three cubes into the bins of the same colour"
 IN = dict(left_leg=6, right_leg=6, waist=3, left_arm=7, right_arm=7, left_hand=7, right_hand=7)
 OUT = dict(left_arm=7, right_arm=7, left_hand=7, right_hand=7, waist=3, base_height_command=1, navigate_command=3)
 ranges = []
-for kind in ("human", "control"):
+for kind in sys.argv[1:] or ["human"]:
     path = ROOT / "data/lerobot" / kind
     ranges.append([(path / "meta" / f).read_text() for f in ("stats.json", "relative_stats.json")])
     generate_stats(path)                                                  # NVIDIA's own functions must accept our files as complete
@@ -44,4 +44,4 @@ for kind in ("human", "control"):
             x = ds.get_datapoint(e, int(t))
             assert x["state"].shape[-1] == x["action"].shape[-1] == 128 and all(np.isfinite(np.asarray(x[k])).all() for k in ("state", "action"))
             assert int(np.asarray(x["action_mask"]).sum()) == AHEAD * sum(OUT.values())
-assert ranges[0] == ranges[1], "B and C must be scaled the same way: python train/ranges.py"
+assert all(r == ranges[0] for r in ranges), "B and C must be scaled the same way: python train/ranges.py"

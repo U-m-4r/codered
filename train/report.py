@@ -61,20 +61,22 @@ def main():
     p.add_argument("--out", type=Path, default=ROOT / "outputs")
     p.add_argument("--base", default=BASE)
     a = p.parse_args()
-    runs = {b: json.loads((a.out / b / "run.json").read_text()) for b in ("human", "control")}
+    runs = {b: json.loads((a.out / b / "run.json").read_text()) for b in ("human", "control") if (a.out / b / "run.json").exists()}
     for b, r in runs.items():
         if not r.get("finished"):
             raise SystemExit(f"STOP: {b} has not finished training")
-    h, c = runs["human"], runs["control"]
-    same = {k: h[k] == c[k] for k in ("settings", "base", "gr00t_commit", "torch", "gpu")} | {"demos": h["data"]["demos"] == c["data"]["demos"]}
-    differs = {"data": h["data"]["sha256"] != c["data"]["sha256"]}
+    h, c = runs["human"], runs.get("control")
+    same = {} if not c else {k: h[k] == c[k] for k in ("settings", "base", "gr00t_commit", "torch", "gpu")} | {"demos": h["data"]["demos"] == c["data"]["demos"]}
+    differs = {} if not c else {"data": h["data"]["sha256"] != c["data"]["sha256"]}
     step = h["settings"]["max_steps"]
-    rep = dict(matched=all(same.values()) and all(differs.values()), same=same, differs=differs, data={b: r["data"] for b, r in runs.items()}, hours={b: r["hours"] for b, r in runs.items()},
+    rep = dict(matched=all(same.values()) and all(differs.values()) if c else None, same=same, differs=differs, data={b: r["data"] for b, r in runs.items()}, hours={b: r["hours"] for b, r in runs.items()},
                change_percent={b: change(a.base, a.out / b / f"checkpoint-{step}") for b in runs})
     rep["frozen_parts_untouched"] = all(v.startswith("0 ") for x in rep["change_percent"].values() for g, v in x.items() if g.endswith("(frozen)"))
     (a.out / "training_report.json").write_text(json.dumps(rep, indent=2))
     plt.figure(figsize=(7, 4))
     for b, label, col in (("human", "B: our videos", "#1f6fb4"), ("control", "C: random plans", "#d9822b")):
+        if b not in runs:
+            continue
         rows = list(csv.DictReader(open(a.out / b / "loss.csv")))
         plt.plot([int(r["step"]) for r in rows], [float(r["loss"]) for r in rows], label=label, color=col, lw=1.3)
     plt.yscale("log"), plt.xlabel("training step"), plt.ylabel("training loss"), plt.legend(), plt.grid(alpha=.3), plt.tight_layout()

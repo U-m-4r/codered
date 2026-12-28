@@ -1,6 +1,6 @@
 """Test every brain unattended: starts GR00T with one brain, lets the simulator score it, stops it, next brain.  Any Python.
 
-  python eval/run_all.py                       A, B and C on the 30 test scenes, then on the same 30 with changed looks
+  python eval/run_all.py                       A and B on the 30 test scenes (C: --brains control), then on the same 30 with changed looks
   python eval/run_all.py --brains human --scenes tuning
 Results -> outputs/eval/<brain>/<scenes>/. Run again after an interruption: finished scenes are kept. Then: python eval/report.py
 """
@@ -38,7 +38,7 @@ def wait_ready(server, log, limit=900):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--brains", nargs="+", default=["base", "human", "control"])
+    p.add_argument("--brains", nargs="+", default=["base", "human"])
     p.add_argument("--scenes", nargs="+", default=["test", "changed"], choices=["test", "changed", "tuning"])
     p.add_argument("--out", type=Path, default=ROOT / "outputs/eval")
     p.add_argument("--model", help="use this checkpoint instead of the one in configs/eval.yaml (trial runs)")

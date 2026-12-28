@@ -1,9 +1,10 @@
-"""One set of joint ranges for B and C.  GR00T environment; run once after dataset/to_lerobot.py.
+"""Joint ranges of our demos.  GR00T environment; run after dataset/to_lerobot.py.  python train/ranges.py [human control]
 
-GR00T scales every joint by its range in the training data. If each brain had its own ranges, B and C would differ in more than where their
-motions came from. So the ranges are taken from both datasets together, with NVIDIA's own functions, and the same files go into both.
+GR00T scales every joint by its range in the training data; computed here with NVIDIA's own functions. If C is trained too, name both sets:
+the ranges are then taken from both together, so that B and C do not differ in their scaling.
 """
 import json
+import sys
 from pathlib import Path
 
 from g1_profile import PROFILE, TAG
@@ -13,7 +14,7 @@ from gr00t.data.types import ActionRepresentation
 from gr00t.data.utils import to_json_serializable
 
 DATA = Path(__file__).resolve().parent.parent / "data/lerobot"
-SETS = [DATA / "human", DATA / "control"]
+SETS = [DATA / k for k in sys.argv[1:] or ["human"]]
 
 
 def main():

@@ -1,7 +1,7 @@
 """Step 5: recorded demos -> LeRobot v2 datasets in GR00T N1.6's own Unitree G1 layout (43 joint positions; 35 command numbers).
 
-  python dataset/to_lerobot.py            -> data/lerobot/human  and  data/lerobot/control
-Both sets get the same number of demos, the same instruction, format and frame rate. Only where the motions came from differs.
+  python dataset/to_lerobot.py                    -> data/lerobot/human (brain B)
+  python dataset/to_lerobot.py human control      also C's set, with the same number of demos
 """
 import json
 import shutil
@@ -69,9 +69,10 @@ def build(kind, demos):
 
 
 if __name__ == "__main__":
-    B, C = successes("human"), successes("control")
-    n = min(len(B), len(C))
+    kinds = sys.argv[1:] or ["human"]
+    demos = {k: successes(k) for k in kinds}
+    n = min(map(len, demos.values()))                                 # with two sets: same number of demos in both
     held_out = {f"L{n:02d}" for n in yaml.safe_load((ROOT / "configs/split.yaml").read_text(encoding="utf8"))["test_clips"]}
-    assert not held_out & {r["layout"] for r in B + C}, "a test layout is in the training data"
-    build("human", B[:n] if n == len(B) else [B[i] for i in np.linspace(0, len(B) - 1, n).round().astype(int)])
-    build("control", C[:n])
+    assert not held_out & {r["layout"] for d in demos.values() for r in d}, "a test layout is in the training data"
+    for k, d in demos.items():
+        build(k, [d[i] for i in np.linspace(0, len(d) - 1, n).round().astype(int)] if k == "human" else d[:n])

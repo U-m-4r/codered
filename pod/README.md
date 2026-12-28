@@ -1,6 +1,6 @@
 # Renting the GPU, step by step
 
-Robot: Unitree G1 that walks to the table and balances (NVIDIA's Agile policy). Model: GR00T N1.6. Demos: round 2, each from its own layout.
+Robot: Unitree G1 that walks to the table and balances (NVIDIA's Agile policy). Model: GR00T N1.6. Demos: round 2, brain B only (our videos), each from its own layout. One pod is enough.
 
 ## Before (free)
 1. Laptop, once: make a key with `ssh-keygen -t ed25519 -f $HOME\.ssh\runpod`, then paste the content of `runpod.pub` (never the file without `.pub`) into RunPod > Settings > SSH public keys.
@@ -25,17 +25,17 @@ Laptop, in the repo folder: `pod\copy.ps1 upload -Address ADDRESS -Port PORT`
 ## Try, then run (on the pod)
 ```
 bash /workspace/codered/pod/check.sh        # short trial: prints the real time per step. If it fails, terminate and fix on the laptop
-bash /workspace/codered/pod/run.sh          # train B and C, test A, B, C, write the reports. Keeps going if the laptop disconnects
+bash /workspace/codered/pod/run.sh          # train B, test A and B, write the reports. Keeps going if the laptop disconnects
 bash /workspace/codered/pod/run.sh status
 ```
 `run.sh --terminate` also deletes the pod when finished or failed. The network volume and everything in `/workspace` stay.
 
 ## After
-- Laptop: `pod\copy.ps1 download ...` (results, videos), then `pod\copy.ps1 weights ...` (trained brains, about 13 GB).
+- Laptop: `pod\copy.ps1 download ...` (results, videos), then `pod\copy.ps1 weights ...` (the trained brain, about 7 GB).
 - Terminate the pod. Delete the network volume only after both copies have arrived: that cannot be undone.
 
 ## Notes
 - Package versions in `*.lock.txt` are the laptop's. GR00T runs without flash-attn (PyTorch's own attention instead), on both laptop and pod.
 - GR00T N1.6 is licensed by NVIDIA for non-commercial use.
-- `run.sh` also prints how much worse each trained brain gets with black or wrong pictures: it should be clearly worse, or it is not using its camera.
+- `run.sh` also prints how much worse the trained brain gets with black or wrong pictures: it should be clearly worse, or it is not using its camera.
 - Setup can be started again at any time. On a new pod with the same volume it only adds the system packages.

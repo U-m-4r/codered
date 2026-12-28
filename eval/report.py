@@ -24,7 +24,7 @@ def main():
     p.add_argument("--out", type=Path, default=ROOT / "outputs/eval")
     p.add_argument("--partial", action="store_true", help="allow fewer than 30 scenes (trial runs)")
     a = p.parse_args()
-    rep, md = {}, ["# Test results", ""]
+    rep, md, tested = {}, ["# Test results", ""], set()
     for scenes, title in (("test", "30 unseen scenes"), ("changed", "Same 30 scenes, changed light, table and cube shades")):
         R, setups = {}, {}
         for b in NAMES:
@@ -40,6 +40,7 @@ def main():
             raise SystemExit(f"STOP: {scenes}: brains were not tested on the same 30 scenes: { {b: len(r) for b, r in R.items()} }")
         if any(R[b][i]["seed"] != R[next(iter(R))][i]["seed"] or R[b][i]["look"] != R[next(iter(R))][i]["look"] for b in R for i in ids) or len({json.dumps(s) for s in setups.values()}) > 1:
             raise SystemExit(f"STOP: {scenes}: seeds, looks or settings differ between brains")
+        tested |= set(R)
         md += [f"## {title}", "", "| Brain | Full sorts | Correct cubes | Cubes lifted | Drops | Retries | Wrong bin | Off the table | Falls | Mean time of full sorts |", "|---|---|---|---|---|---|---|---|---|---|"]
         rep[scenes] = dict(scenes=n, brains={}, changes={})
         for b, r in R.items():
@@ -61,7 +62,8 @@ def main():
            "## Limits", "- Simulation only. Cube weight and friction are assumed.",
            "- The robot stands freely and can fall. Walking and balance come from NVIDIA's Agile policy, the same for every brain, so few falls say nothing about our training.",
            "- To stay in its place at the table, the robot uses its exact body position from the simulator (never cube positions). A real robot would have to estimate it.",
-           f"- {own} of the 30 scenes come from our own held-out clips, one layout each; the others are random, like the plans brain C was trained on. That favours C, not B.",
+           f"- {own} of the 30 scenes come from our own held-out clips, one layout each; the others are random.",
+           *([] if "control" in tested else ["- Brain C (random plans) was not trained on the G1. So this shows what training on our videos gives over the untrained model, not that videos are better than other training data."]),
            "- The light changes per group of scenes, not per scene."]
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "report.md").write_text("\n".join(md) + "\n", encoding="utf8")

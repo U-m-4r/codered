@@ -1,6 +1,6 @@
 """Which video did each training demo come from?  Laptop environment.
 
-  python dataset/provenance.py            -> data/provenance.csv, one row per filmed clip and per random plan
+  python dataset/provenance.py            -> data/provenance.csv, one row per filmed clip (add "human control" to follow the random plans too)
 Follows every clip: video -> plan -> robot waypoints -> physics check -> recording in the simulator -> training demo, with a fingerprint of each file.
 The last link is proven by content: the numbers and the video in the training set must be the ones in the recording. Stops if a link is broken.
 """
@@ -16,6 +16,8 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 D = ROOT / "data"
 VIDEO = "videos/chunk-000/observation.images.ego_view"
+SOURCES = dict(human=("extracted", "rejected"), control=("control_plans",))
+KINDS = sys.argv[1:] or ["human"]
 FIELDS = ["id", "source", "layout", "split", "status", "reason", "raw_video", "raw_video_sha256", "plan", "plan_sha256", "retarget_config", "waypoints", "waypoints_sha256",
           "physics_check", "recording_video_sha256", "recording_data_sha256", "dataset", "demo", "demo_frames"]
 
@@ -40,7 +42,7 @@ def by_id(f):
 def same_demo(kind, id_, i):
     """Is demo i of the training set really this recording?"""
     z, t = np.load(D / f"sim_episodes/{kind}/{id_}.npz"), pd.read_parquet(D / f"lerobot/{kind}/data/chunk-000/episode_{i:06d}.parquet")
-    numbers = all(np.array_equal(np.stack(t[c])[:, :26], z[k].astype(np.float64)) and not np.stack(t[c])[:, 26:].any() for c, k in (("observation.state", "state"), ("action", "action")))
+    numbers = all(np.array_equal(np.stack(t[c]), z[k].astype(np.float64)) for c, k in (("observation.state", "state"), ("action", "action")))
     return numbers and fingerprint(D / f"sim_episodes/{kind}/{id_}.mp4") == fingerprint(D / f"lerobot/{kind}/{VIDEO}/episode_{i:06d}.mp4")
 
 
@@ -105,7 +107,7 @@ def main():
     with open(D / "extracted/rejections.csv", encoding="utf8", newline="") as f:
         why = {r["clip_id"]: r["reason"] or r["failed_checks"] for r in csv.DictReader(f)}
     jobs = []
-    for kind, where in (("human", ("extracted", "rejected")), ("control", ("control_plans",))):
+    for kind, where in ((k, SOURCES[k]) for k in KINDS):
         demos = {e["source_id"]: e for e in map(json.loads, (D / f"lerobot/{kind}/meta/episodes.jsonl").read_text().splitlines())}
         known = sorted({f.stem for w in where for f in (D / w).glob("L*_clip_*.json" if kind == "human" else "rand_*.json")})
         if lost := set(demos) - set(known):
@@ -122,7 +124,7 @@ def main():
         t.writerows(r for r, _ in out)
     d = pd.DataFrame([r for r, _ in out])
     print(d.groupby(["source", "status"]).size().to_string())
-    for kind in ("human", "control"):
+    for kind in KINDS:
         run = ROOT / f"outputs/{kind}/run.json"
         if run.exists():
             same = json.loads(run.read_text())["data"]["sha256"] == dataset_fingerprint(kind)

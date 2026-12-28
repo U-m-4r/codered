@@ -49,7 +49,7 @@ on that data, and **prove** that the human videos are what made the robot better
 | Robot changed from the fixed GR1 to a **Unitree G1 that walks to the table and balances while it sorts** | Dec 28 | ✅ done |
 | Physics check on the G1, walking in first: 43/48 video layouts fully sorted, 136/144 cubes, no falls | Dec 28 | ✅ done |
 | Camera recording, datasets, 30 new test scenes (12 from our test clips, 18 random) for the G1 | Dec 28 | 🔄 in progress |
-| Round 2: train B and C, test A, B and C on the rented GPU | Dec 28 | ⬜ todo |
+| Round 2: train B on the G1, test A and B on the rented GPU | Dec 28 | ⬜ todo |
 
 ---
 
@@ -98,16 +98,15 @@ Needs Isaac Sim + Isaac Lab. Nothing depends on a drive letter: put `isaacsim` (
 ```powershell
 sim\run.ps1 replay.py --kind human            # physics only: does the robot really sort the cubes?
 sim\run.ps1 record.py --kind human --max_envs 6
-sim\run.ps1 record.py --kind control --max_envs 6 --limit 50
-python dataset\to_lerobot.py                 # laptop env: -> data/lerobot/human and data/lerobot/control
-python train\ranges.py                       # GR00T env: joint ranges, the same for both sets
+python dataset\to_lerobot.py                 # laptop env: -> data/lerobot/human
+python train\ranges.py                       # GR00T env: joint ranges of our demos
 python dataset\provenance.py                 # laptop env: which video did each demo come from? -> data/provenance.csv
 python dataset\qa_checks.py                  # laptop env: is the data sound? -> data/qa_report.md
-python tests\test_dataset_loads.py           # GR00T env: does GR00T read both sets?
+python tests\test_dataset_loads.py           # GR00T env: does GR00T read them?
 ```
 - Each recording run took about 9 minutes on an RTX 4050 laptop (6 GB) with other apps closed. Finished demos are skipped if you restart.
 - Only demos with all 3 cubes in the right bins are kept. Per-demo physics results: `data/waypoints/sim_check_*.json`.
-- In both sets every demo has its own layout (round 1: 10 layouts for B, 44 for C).
+- Every demo has its own layout (round 1: 10 layouts for B).
 - Test layout L50 was filmed with red and green swapped compared with its card. We use what the video shows.
 - The cube's weight (80 g) and friction are assumed, not measured.
 
@@ -238,8 +237,9 @@ Also save an annotated debug video per clip (boxes, hand points, phase labels).
 
 ### Stage 6 — GR00T fine-tuning (`train/`, GPU pod)
 - **GR00T N1.6** (3B), official recipe of the pinned release (`n1.6.1-release`). Vision and the lower 12 language layers stay frozen; the top 4 language layers, the state/action layers and the action model are trained (1.62 of 3.29 billion numbers). Round 1 used N1.5.
+- On the G1 we train only **B**, from our videos. C (random plans) was trained in round 1 only, so round 2 makes no claim that videos beat random plans.
 - NVIDIA's own G1 profile (`unitree_g1`) is used unchanged: head camera, 43 joint positions in; arms, hands, waist, hip height and walking command out, 30 moves ahead. The last two are constant in our demos.
-- NVIDIA's model file has no joint ranges for this profile, so they come from both of our datasets together (`train/ranges.py`) and are the same for A, B and C. Brain A is NVIDIA's weights plus these ranges (`train/base_g1.py`).
+- NVIDIA's model file has no joint ranges for this profile, so they come from our demos (`train/ranges.py`) and are the same for A and B. Brain A is NVIDIA's weights plus these ranges (`train/base_g1.py`).
 - The N1.6 weights are licensed by NVIDIA for non-commercial use.
 - Batch 32, 5,000 steps, checkpoint every 1,000, fixed seed (`configs/train.yaml`).
 - `train.py human` → **B**, `train.py control` → **C**: identical settings, only the dataset differs.
