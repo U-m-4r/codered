@@ -11,7 +11,8 @@ N = 200
 
 def demo(shift=2):
     """Smooth made-up movement whose commands run `shift` frames ahead of the joints."""
-    x = np.sin(np.arange(N + 40)[:, None] / 15 + np.arange(26))
+    x = np.sin(np.arange(N + 40)[:, None] / 15 + np.arange(29))
+    x[:, 26:] = 0
     return pd.DataFrame({"observation.state": list(x[20:20 + N]), "action": list(x[20 + shift:20 + shift + N]), "timestamp": np.arange(N) / 20, "next.done": np.arange(N) == N - 1})
 
 
@@ -22,7 +23,7 @@ def broken(change):
 
 
 def nan(t):
-    t.at[50, "action"] = np.r_[np.nan, np.zeros(25)]
+    t.at[50, "action"] = np.r_[np.nan, np.zeros(28)]
 
 
 def short(t):

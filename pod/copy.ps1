@@ -1,7 +1,7 @@
 # Run on the laptop, from the repo folder. Address and port are on the pod's page under Connect > "SSH over exposed TCP".
-#   pod\copy.ps1 upload   -Address 1.2.3.4 -Port 12345        demos -> pod (about 80 MB)
+#   pod\copy.ps1 upload   -Address 1.2.3.4 -Port 12345        demos -> pod (about 175 MB)
 #   pod\copy.ps1 download -Address 1.2.3.4 -Port 12345        results, videos, reports -> outputs\
-#   pod\copy.ps1 weights  -Address 1.2.3.4 -Port 12345        the two trained brains -> outputs\ (about 11 GB)
+#   pod\copy.ps1 weights  -Address 1.2.3.4 -Port 12345        the two trained brains -> outputs\ (about 13 GB)
 param([Parameter(Mandatory)][ValidateSet("upload", "download", "weights")]$What, [Parameter(Mandatory)]$Address, [Parameter(Mandatory)][int]$Port, $Key = "$HOME\.ssh\runpod")
 $ErrorActionPreference = "Stop"
 $Root = Split-Path $PSScriptRoot

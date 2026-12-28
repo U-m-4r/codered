@@ -6,9 +6,12 @@ PY=/workspace/env_gr00t/bin/python
 T=outputs/check
 export PYTHONUTF8=1
 rm -rf $T; mkdir -p $T
-$PY tests/test_dataset_loads.py 2>&1 | grep -E "^\[data\]|Error" | tee $T/data.log || true
-[ "$(grep -c '^\[data\]' $T/data.log)" = 2 ] || { echo "STOP: the demos do not load"; exit 1; }
+$PY tests/test_dataset_loads.py > $T/data.log 2>&1 || { tail -30 $T/data.log; echo "STOP: the demos do not load"; exit 1; }
+grep -E "^\[data\]" $T/data.log
 sed -e 's/^max_steps:.*/max_steps: 70/' -e 's/^save_steps:.*/save_steps: 70/' -e 's/^keep_steps:.*/keep_steps: [70]/' configs/train.yaml > $T/train.yaml
+echo "The untrained GR00T N1.6 on NVIDIA's own demo..."
+$PY tests/test_base_model.py > $T/base.log 2>&1 || { tail -30 $T/base.log; echo "STOP: the model does not work on this pod"; exit 1; }
+grep -E "^\[base\]" $T/base.log
 echo "Training 70 steps at full size..."
 $PY train/train.py human --config $T/train.yaml --out $T > $T/train.log 2>&1 || { tail -30 $T/train.log; echo "STOP: training failed, see $T/train.log"; exit 1; }
 grep -E "^\[done\]" $T/train.log

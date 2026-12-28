@@ -105,7 +105,7 @@ def plot_ends(R, out):
 
 
 def main(folder):
-    layouts = {s["id"]: s for s in json.loads((ROOT / "data/eval_layouts.json").read_text())["test"]}
+    layouts = {s["id"]: s for s in json.loads(next(f for f in (folder / "eval_layouts.json", ROOT / "data/eval_layouts.json") if f.exists()).read_text())["test"]}
     R = {s: {b: analyse(r, layouts) for b in BRAINS if (r := load(folder, b, s))} for s in SCENES}
     R = {s: v for s, v in R.items() if v}
     if not R:

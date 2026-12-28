@@ -5,7 +5,6 @@ import subprocess
 import sys
 from pathlib import Path
 import numpy as np
-import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "train"))
 import gr00t_env  # noqa: F401
@@ -37,7 +36,7 @@ def test_test_layouts_are_refused(tmp_path):
     shutil.copytree(ROOT / "data/lerobot/human/meta", d / "meta")
     f = d / "meta/episodes.jsonl"
     e = [json.loads(x) for x in f.read_text().splitlines()]
-    e[3]["layout_id"] = "L11"
+    e[3]["layout_id"] = "L49"
     f.write_text("".join(json.dumps(x) + "\n" for x in e))
     with pytest.raises(SystemExit, match="test layouts in the training data"):
         T.check_data(d)
@@ -45,23 +44,27 @@ def test_test_layouts_are_refused(tmp_path):
 
 def test_missing_demo_is_refused(tmp_path):
     shutil.copytree(ROOT / "data/lerobot/human/meta", tmp_path / "human/meta")
-    with pytest.raises(SystemExit, match="44 demos listed but 0 data files"):
+    with pytest.raises(SystemExit, match=r"\d+ demos listed but 0 data files"):
         T.check_data(tmp_path / "human")
 
 
 @pytest.mark.parametrize("brain", ["human", "control"])
 def test_trained_brain_loads_and_moves(brain):
-    from gr00t.experiment.data_config import DATA_CONFIG_MAP
-    from gr00t.model.policy import Gr00tPolicy
-    c = DATA_CONFIG_MAP["fourier_gr1_arms_only"]
-    p = Gr00tPolicy(model_path=str(OUT / brain / "checkpoint-60"), embodiment_tag="gr1", modality_config=c.modality_config(), modality_transform=c.transform(), device="cuda")
-    gr00t_env.use_sdpa(p.model)
-    obs = {"video.ego_view": np.zeros((1, 256, 256, 3), np.uint8), "annotation.human.action.task_description": ["sort the three cubes into the bins of the same colour"],
-           **{f"state.{k}": np.zeros((1, n)) for k, n in (("left_arm", 7), ("right_arm", 7), ("left_hand", 6), ("right_hand", 6))}}
-    a = p.get_action(obs)
-    assert a["action.left_arm"].shape == (16, 7) and all(np.isfinite(v).all() for v in a.values())
-    used = p.metadata.statistics.action["left_arm"]
-    rows = np.concatenate([np.stack(pd.read_parquet(f)["action"]) for f in sorted((ROOT / f"data/lerobot/{brain}").rglob("*.parquet"))])[:, :7]
-    assert np.allclose(used.min, rows.min(0)) and np.allclose(used.max, rows.max(0))          # the brain scales its output with its own demos
-    span = np.array(used.max) - used.min                                                      # GR00T does not clip, so small overshoots are normal
-    assert (a["action.left_arm"] > used.min - span).all() and (a["action.left_arm"] < used.max + span).all()
+    from gr00t.data.embodiment_tags import EmbodimentTag
+    from gr00t.policy.gr00t_policy import Gr00tPolicy
+    p = Gr00tPolicy(embodiment_tag=EmbodimentTag.GR1, model_path=str(OUT / brain / "checkpoint-60"), device="cuda")
+    state = {k: np.zeros((2, 1, n), np.float32) for k, n in (("left_arm", 7), ("right_arm", 7), ("left_hand", 6), ("right_hand", 6), ("waist", 3))}
+    video = {p.modality_configs["video"].modality_keys[0]: np.zeros((2, 1, 256, 256, 3), np.uint8)}
+    a, _ = p.get_action(dict(video=video, state=state, language={p.language_key: [["sort the three cubes into the bins of the same colour"]] * 2}))
+    assert a["left_arm"].shape == (2, 16, 7) and all(np.isfinite(v).all() for v in a.values())
+    # every brain must scale the joints like NVIDIA's model does, or A, B and C could not be compared
+    used, nvidia = (json.loads((d / "statistics.json").read_text())["gr1"] for d in (OUT / brain / "checkpoint-60", TINY))
+    assert used == nvidia
+    limit = np.array(nvidia["relative_action"]["left_arm"]["max"])                            # moves are relative to the current joints, here 0
+    assert (a["left_arm"] <= limit + 1e-4).all()
+
+
+def test_only_the_right_parts_were_trained():
+    import report
+    c = report.change(TINY, OUT / "human/checkpoint-60")
+    assert all((v.startswith("0 ") if g.endswith("(frozen)") else v > 0) for g, v in c.items()), c

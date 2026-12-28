@@ -13,7 +13,7 @@ for f in sorted([*OUT.glob("L*_clip_*.json"), *(ROOT / "data/rejected").glob("L*
                      peak_height_cm=max((q["peak_height_cm"] for q in k), default=None),
                      markers_used=len(p["camera"]["markers_used"]), reprojection_px=p["camera"]["reprojection_px"], plan_file=f.name))
 d = pd.DataFrame(rows)
-d["reason"] = d.clip_id.str[-2:].astype(int).map(SPLIT["excluded_clips"]).fillna("")
+d["reason"] = d.clip_id.str[-2:].astype(int).map(lambda n: SPLIT["excluded_clips"].get(n, ""))
 bad = (d.reason != "") | ~d.accepted
 d[bad][["clip_id", "layout_id", "failed_checks", "reason"]].to_csv(OUT / "rejections.csv", index=False)
 d = d[~bad].drop(columns="reason")

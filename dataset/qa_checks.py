@@ -11,16 +11,18 @@ from pathlib import Path
 import cv2
 import numpy as np
 import pandas as pd
+import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 D = ROOT / "data"
-FPS, JOINTS, TEST_LAYOUTS = 20, 26, {"L11", "L12"}
+FPS, JOINTS = 20, 29              # 26 arm and hand joints + 3 waist joints that stay at 0
+TEST_LAYOUTS = {f"L{n:02d}" for n in yaml.safe_load((ROOT / "configs/split.yaml").read_text(encoding="utf8"))["test_clips"]}      # one clip per layout, same number
 VIDEO = "videos/chunk-000/observation.images.ego_view"
 SAME_SCENE_M = 0.02          # same bin order and every cube closer than this = the same scene
 CHECKS = {
     "length": "Listed length, table rows and video frames agree",
     "time": "Timestamps rise by exactly 1/20 s",
-    "shape": "Every row has 26 joint positions and 26 commands",
+    "shape": "Every row has 29 joint positions and 29 commands, the 3 waist ones 0",
     "finite": "No missing or infinite numbers",
     "aligned": "Commands lead the measured joints by 0 to 0.5 s, never lag",
     "ends": "Only the last row is marked as the end",
@@ -48,6 +50,8 @@ def check_demo(t, frames, length):
     if any(len(x) != JOINTS for c in ("observation.state", "action") for x in t[c]):
         return bad + ["shape"], k
     s, a = np.stack(t["observation.state"]), np.stack(t["action"])
+    if s[:, 26:].any() or a[:, 26:].any():
+        bad.append("shape")
     if not np.isfinite(s).all() or not np.isfinite(a).all():
         return bad + ["finite"], k
     k = lead(s, a)
@@ -100,10 +104,10 @@ def main():
     index_ok = all(s["res"][0][3] == 0 and all(b[3] == a[4] + 1 for a, b in zip(s["res"], s["res"][1:])) for s in sets.values())
     motions = [r[2] for s in sets.values() for r in s["res"]]
     whole = [("Both sets have the same number of demos", len(B["eps"]) == len(C["eps"]), f"{len(B['eps'])} and {len(C['eps'])}"),
-             ("Both sets have the same instruction", len({str(e["tasks"]) for s in sets.values() for e in s["eps"]}) == 1, B["eps"][0]["tasks"][0]),
+             ("Every demo of both sets has the same, single instruction", {len(e["tasks"]) for s in sets.values() for e in s["eps"]} == {1} == {len({str(e["tasks"]) for s in sets.values() for e in s["eps"]})}, B["eps"][0]["tasks"][0]),
              ("Row numbers run on without gaps", index_ok, f"{B['res'][-1][4] + 1} and {C['res'][-1][4] + 1} rows"),
              ("No demo appears twice", len(set(motions)) == len(motions), f"{len(set(motions))} different movements"),
-             ("No test layout (11, 12) in the training data", not any(e["layout_id"] in TEST_LAYOUTS or e["source_id"][:3] in TEST_LAYOUTS for s in sets.values() for e in s["eps"]), ""),
+             ("No test layout (49 to 60) in the training data", not any(e["layout_id"] in TEST_LAYOUTS or e["source_id"][:3] in TEST_LAYOUTS for s in sets.values() for e in s["eps"]), ""),
              (f"No test scene repeats a training scene (worst cube within {SAME_SCENE_M * 100:.0f} cm)", near[closest][0] > SAME_SCENE_M,
               f"closest: {closest} and {near[closest][2]}, {near[closest][0] * 100:.1f} cm apart")]
     md += ["", "| Check, whole set | Result | Detail |", "|---|---|---|"]
@@ -115,7 +119,7 @@ def main():
     leads = [r[1] for s in sets.values() for r in s["res"] if r[1] is not None]
     if leads:
         md += ["", f"Commands lead the measured joints by {' to '.join(f'{x / FPS:.2f}' for x in sorted({min(leads), max(leads)}))} s."]
-    md += [f"Layouts: {len({e['layout_id'] for e in B['eps']})} for B, {len({e['layout_id'] for e in C['eps']})} for C. Not an error, but B sees less variety.",
+    md += [f"Layouts: {len({e['layout_id'] for e in B['eps']})} for B, {len({e['layout_id'] for e in C['eps']})} for C.",
            "What happened to every clip: `data/provenance.csv`.", "", f"**{'Everything is fine.' if not wrong else f'{len(wrong)} problems:'}**"] + [f"- {w}" for w in wrong]
     (D / "qa_report.md").write_text("\n".join(md) + "\n", encoding="utf8", newline="\n")
     print("\n".join(md))

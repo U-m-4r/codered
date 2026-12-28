@@ -7,6 +7,7 @@
 import argparse
 import csv
 import json
+import re
 from pathlib import Path
 from gr00t_env import BASE
 import matplotlib
@@ -16,9 +17,18 @@ import torch
 from safetensors import safe_open
 
 ROOT = Path(__file__).resolve().parent.parent
-GROUPS = {"vision (frozen)": ("backbone.eagle_model.vision_model", "backbone.eagle_model.mlp1"), "language (frozen)": ("backbone.eagle_model.language_model",),
-          "state and action layers": ("action_head.state_encoder", "action_head.action_", "action_head.position_embedding", "action_head.future_tokens"),
-          "action model": ("action_head.model", "action_head.vl")}
+TRAINED_TOP = "language, top layers"
+GROUPS = {"vision (frozen)": ("backbone.model.vision_model", "backbone.model.mlp1"), "language, rest (frozen)": ("backbone.model.language_model",),
+          TRAINED_TOP: (), "state and action layers": ("action_head.state_encoder", "action_head.action_", "action_head.position_embedding"),
+          "action model": ("action_head.model", "action_head.vlln")}
+
+
+def group(k, first_trained):
+    """N1.6 trains its top language layers even with tune_llm off."""
+    m = re.match(r"backbone\.model\.language_model\.model\.layers\.(\d+)\.", k)
+    if m and int(m[1]) >= first_trained:
+        return TRAINED_TOP
+    return next(g for g, pre in GROUPS.items() if k.startswith(pre))
 
 
 def tensors(folder):
@@ -30,10 +40,12 @@ def change(base, new):
     a, b = tensors(base), tensors(new)
     if a.keys() != b.keys():
         raise SystemExit(f"STOP: {new} does not have the same parts as {base}")
+    c = json.loads((Path(base) / "config.json").read_text())
+    first = c["select_layer"] - c["tune_top_llm_layers"]
     files = {f: safe_open(f, "pt") for f in {*a.values(), *b.values()}}
     diff, size, moved = ({g: 0.0 for g in GROUPS} for _ in range(3))
     for k in a:
-        g = next(g for g, pre in GROUPS.items() if k.startswith(pre))
+        g = group(k, first)
         x, y = files[a[k]].get_tensor(k), files[b[k]].get_tensor(k)
         if g.endswith("(frozen)"):
             moved[g] += 0 if torch.equal(x, y) else 1

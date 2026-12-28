@@ -11,11 +11,11 @@ from multiprocessing.connection import Listener
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "train"))
-from gr00t_env import BASE, use_sdpa
+from gr00t_env import BASE
 import numpy as np
 import torch
-from gr00t.experiment.data_config import DATA_CONFIG_MAP
-from gr00t.model.policy import Gr00tPolicy
+from gr00t.data.embodiment_tags import EmbodimentTag
+from gr00t.policy.gr00t_policy import Gr00tPolicy
 
 PARTS = dict(left_arm=(0, 7), right_arm=(7, 14), left_hand=(14, 20), right_hand=(20, 26))
 ALLOWED = {"image", "joints", "instruction", "seed"}
@@ -23,10 +23,10 @@ ALLOWED = {"image", "joints", "instruction", "seed"}
 p = argparse.ArgumentParser()
 p.add_argument("--model", default=BASE)
 p.add_argument("--port", type=int, default=5555)
+p.add_argument("--device", default="cuda")
 a = p.parse_args()
-cfg = DATA_CONFIG_MAP["fourier_gr1_arms_only"]
-policy = Gr00tPolicy(model_path=a.model, embodiment_tag="gr1", modality_config=cfg.modality_config(), modality_transform=cfg.transform(), device="cuda")
-use_sdpa(policy.model)
+policy = Gr00tPolicy(embodiment_tag=EmbodimentTag.GR1, model_path=a.model, device=a.device)
+CAMERA = policy.modality_configs["video"].modality_keys[0]
 
 
 def act(q):
@@ -37,10 +37,10 @@ def act(q):
     if img.shape != (n, 256, 256, 3) or img.dtype != np.uint8 or joints.shape != (n, 26):
         raise ValueError(f"wrong shapes {img.shape} {img.dtype} {joints.shape}")
     torch.manual_seed(int(q["seed"]))                    # the same random start for every brain
-    obs = {"video.ego_view": img[:, None], "annotation.human.action.task_description": np.array([[str(q["instruction"])]] * n)}
-    obs.update({f"state.{k}": joints[:, None, i:j].astype(np.float64) for k, (i, j) in PARTS.items()})
-    out = policy.get_action(obs)
-    return np.concatenate([np.asarray(out[f"action.{k}"]).reshape(n, 16, j - i) for k, (i, j) in PARTS.items()], -1).astype(np.float32)
+    state = {k: joints[:, None, i:j].astype(np.float32) for k, (i, j) in PARTS.items()}
+    state["waist"] = np.zeros((n, 1, 3), np.float32)     # our robot's waist is fixed; GR00T's answer for it is not used
+    out, _ = policy.get_action(dict(video={CAMERA: img[:, None]}, state=state, language={policy.language_key: [[str(q["instruction"])]] * n}))
+    return np.concatenate([out[k].reshape(n, 16, j - i) for k, (i, j) in PARTS.items()], -1).astype(np.float32)
 
 
 with Listener(("127.0.0.1", a.port), authkey=b"codered-local") as server:

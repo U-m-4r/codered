@@ -56,10 +56,11 @@ def main():
                 rep[scenes]["changes"][f"{y}-{x}"] = g
                 md.append(f"| {label} | " + " | ".join(f"{v['points']:+} points ({v['low']:+} to {v['high']:+})" for v in g.values()) + " |")
         md.append("")
+    own = sum(s["source"] == "our clip" for s in json.loads((ROOT / "data/eval_layouts.json").read_text())["test"])
     md += ["Brackets: 95 % range. If it includes 0, the difference could be chance.", "",
            "## Limits", "- Simulation only. Cube weight and friction are assumed.",
            "- The robot's base is fixed in place, so it cannot fall. Zero falls is not a result about balance.",
-           "- 4 of the 30 scenes come from our own held-out clips (2 layouts); 26 are random, like the plans brain C was trained on. That favours C, not B.",
+           f"- {own} of the 30 scenes come from our own held-out clips, one layout each; the others are random, like the plans brain C was trained on. That favours C, not B.",
            "- The light changes per group of scenes, not per scene."]
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "report.md").write_text("\n".join(md) + "\n", encoding="utf8")

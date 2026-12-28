@@ -40,7 +40,7 @@ def by_id(f):
 def same_demo(kind, id_, i):
     """Is demo i of the training set really this recording?"""
     z, t = np.load(D / f"sim_episodes/{kind}/{id_}.npz"), pd.read_parquet(D / f"lerobot/{kind}/data/chunk-000/episode_{i:06d}.parquet")
-    numbers = all(np.array_equal(np.stack(t[c]), z[k].astype(np.float64)) for c, k in (("observation.state", "state"), ("action", "action")))
+    numbers = all(np.array_equal(np.stack(t[c])[:, :26], z[k].astype(np.float64)) and not np.stack(t[c])[:, 26:].any() for c, k in (("observation.state", "state"), ("action", "action")))
     return numbers and fingerprint(D / f"sim_episodes/{kind}/{id_}.mp4") == fingerprint(D / f"lerobot/{kind}/{VIDEO}/episode_{i:06d}.mp4")
 
 
@@ -96,7 +96,7 @@ def dataset_fingerprint(kind):
     """Same sum as train/train.py writes to run.json."""
     p = D / "lerobot" / kind
     h = hashlib.sha256()
-    for f in sorted(f for f in p.rglob("*") if f.is_file() and f.name != "stats.json"):
+    for f in sorted(f for f in p.rglob("*") if f.is_file() and f.name not in ("stats.json", "relative_stats.json")):
         h.update(f.relative_to(p).as_posix().encode() + f.read_bytes())
     return h.hexdigest()
 

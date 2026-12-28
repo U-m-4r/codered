@@ -23,7 +23,7 @@ def rescore(r, bins):
 
 
 def main(folder):
-    scenes = {s["id"]: s for s in json.loads((ROOT / "data/eval_layouts.json").read_text())["test"]}
+    scenes = {s["id"]: s for s in json.loads(next(f for f in (folder / "eval_layouts.json", ROOT / "data/eval_layouts.json") if f.exists()).read_text())["test"]}
     md, rep, found = ["# Round counted again with the corrected bin rule", "", "Made by `eval/rescore.py`; the reason is explained there. Old = the count on the day of the test.", ""], {}, []
     for name, title in (("test", "30 unseen scenes"), ("changed", "Same 30 scenes, changed light, table and cube shades")):
         old = {b: json.loads((folder / f"episodes/{b}_{name}.json").read_text()) for b in NAMES}

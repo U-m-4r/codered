@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 WIN = sys.platform == "win32"
 NEAR = ROOT.parent                                          # GR00T and Isaac Sim are expected next to this repo, on the laptop and on the pod
-GROOT_HOME = Path(os.environ.get("GR00T_HOME", NEAR / "gr00t" if WIN else NEAR))
+GROOT_HOME = Path(os.environ.get("GR00T_HOME", NEAR / "gr00t16" if WIN else NEAR))
 GROOT_PY = os.environ.get("GR00T_PYTHON", str(GROOT_HOME / ("env_gr00t/Scripts/python.exe" if WIN else "env_gr00t/bin/python")))
 ISAAC_PY = os.environ.get("ISAAC_PYTHON", str(NEAR / "env_isaacsim/bin/python"))      # Windows uses sim/run.ps1 and ISAAC_HOME instead
 
