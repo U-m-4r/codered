@@ -40,11 +40,11 @@ on that data, and **prove** that the human videos are what made the robot better
 | Isaac Sim physics check: all 3 cubes sorted in 44/46 human and 97/99 control replays | Dec 13 | ✅ done |
 | Camera recording in Isaac Sim: 44/46 human and 49/50 control demos sorted all 3 cubes | Dec 13 | ✅ done (on the laptop) |
 | GR00T datasets: 44 human + 44 control demos, about 20 min each | Dec 13 | ✅ done (GR00T N1.5 loads both) |
-| Training scripts ([train/](train/README.md)), tried on the laptop with a cut-down GR00T | Dec 13 | ✅ done (full-size run still to come) |
+| Training scripts ([train/](train/README.md)), tried on the laptop with a cut-down GR00T | Dec 13 | ✅ done |
 | Test scripts ([eval/](eval/README.md)): 30 unseen scenes, known-good movements score 30/30 | Dec 13 | ✅ done |
-| Pod scripts ([pod/](pod/README.md)): setup, trial, full run, copy back | Dec 13 | ✅ written, not yet run on a pod |
-| GR00T fine-tune (Policy B + control C) | before Dec 28 | ⬜ todo |
-| MVP evaluation + report | before Dec 28 | ⬜ todo |
+| Pod scripts ([pod/](pod/README.md)): setup, trial, full run, copy back | Dec 13 | ✅ done (used for the first full run) |
+| GR00T fine-tune: B and C, 5,000 steps each, 1.3 h each on an A40 | Dec 13 | ✅ done ([training report](results/round1_2026-12-13/training_report.json)) |
+| First evaluation of A, B and C: 180 test runs | Dec 13 | ✅ done ([results](results/round1_2026-12-13/report.md)) |
 | Full-scale run (hackathon) | **Dec 28** | ⬜ todo |
 
 ---
@@ -165,6 +165,7 @@ codered/
 ├── dataset/                   # to_lerobot (todo: qa_checks · provenance)
 ├── train/                     # train (B and C, same settings) · report
 ├── eval/                      # make_layouts · run_all · serve · scoring · report
+├── results/                   # scores of each finished round, no videos or checkpoints
 ├── pod/                       # setup · check · run · copy, with exact Linux package versions
 └── docs/                      # PS explainer + implementation plan (PDF)
 ```
@@ -240,11 +241,30 @@ Also save an annotated debug video per clip (boxes, hand points, phase labels).
 - The robot's base is fixed in place, so falls cannot happen; report it that way.
 - Metrics per episode: correct cubes (0–3) · full success · fell · drops · retries · completion time.
 
-| Policy | Correct cubes | Full successes | Falls | Drops | Mean time |
-|---|---|---|---|---|---|
-| A — base | | | | | |
-| B — human-adapted | | | | | |
-| C — control | | | | | |
+### Round 1 results (Dec 13)
+
+30 unseen scenes, 90 cubes, same scenes and seeds for all three:
+
+| Policy | Full sorts | Correct cubes | Cubes lifted | Drops | Wrong bin | Mean time of full sorts |
+|---|---|---|---|---|---|---|
+| A — base, untrained on this task | 0/30 | 0/90 | 0/90 | 0 | 0 | - |
+| B — trained on our videos | 5/30 | 32/90 | 59/90 | 10 | 5 | 36.4 s |
+| C — trained on random plans | 11/30 | 48/90 | 72/90 | 7 | 9 | 34.1 s |
+
+Same 30 scenes with changed light, table and cube shades:
+
+| Policy | Full sorts | Correct cubes | Cubes lifted | Drops | Wrong bin | Mean time of full sorts |
+|---|---|---|---|---|---|---|
+| A — base, untrained on this task | 0/30 | 0/90 | 4/90 | 4 | 0 | - |
+| B — trained on our videos | 1/30 | 28/90 | 53/90 | 10 | 8 | 24.1 s |
+| C — trained on random plans | 12/30 | 55/90 | 79/90 | 8 | 9 | 37.4 s |
+
+- **Training works.** B places 35.6 points more cubes than A (95 % range +22.2 to +48.9).
+- **We cannot yet say our videos beat random plans.** C did better than B: 17.8 points more cubes in the normal scenes (range 0 to 36.7) and 30.0 more with changed looks (12.2 to 47.8).
+- **A possible reason, not proven:** both have 44 demos, but B's cover only 10 layouts and C's cover 44.
+- Falls are left out: the base is fixed, so the robot cannot fall.
+
+Full report, raw scores per scene and loss curves: [results/round1_2026-12-13](results/round1_2026-12-13/).
 
 Report **percentage-point** changes for B−A and B−C, plus limitations (z template, monocular camera, small data, sim only).
 
