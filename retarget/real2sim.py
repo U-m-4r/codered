@@ -13,6 +13,11 @@ def to_robot(x_cm, y_cm, height_m=0.0):
                      _t["width_scale"] * (x_cm - _t["centre_x_cm"]) / 100, TABLE_Z + height_m])
 
 
+def bin_to_robot(x_cm, y_cm, height_m=0.0):
+    """Bins stand a little closer to the robot than the scaled video says, so that its short arms can reach over them."""
+    return to_robot(x_cm, y_cm, height_m) - np.array([_t["bins_closer_m"], 0.0, 0.0])
+
+
 def matrix():
     """4x4 from (table x cm, table y cm, height m, 1) to the robot frame, for the records."""
     o = to_robot(0, 0)
