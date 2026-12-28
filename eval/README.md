@@ -8,9 +8,11 @@ python eval/report.py           # -> outputs/eval/report.md
 `run_all.py` switches between the GR00T and Isaac environments itself (set `GR00T_PYTHON` and `ISAAC_PYTHON` if they are elsewhere). Run it again after an interruption.
 
 - The brain gets one camera picture, its own joint angles and the instruction. `eval/serve.py` refuses anything else. Cube positions go only to the referee (`eval/scoring.py`).
-- Full sort: all three cubes rest in their own bins for 1 s within 60 s. Settings: `configs/eval.yaml`, fixed before any brain was scored.
+- Full sort: all three cubes rest in their own bins, flat or tilted, for 1 s within 60 s. Settings: `configs/eval.yaml`, fixed before any brain was scored.
 - Same scenes, seeds and group size for every brain. Use `--scenes tuning` (6 other scenes) to try settings, never the test scenes.
 - The robot's base is fixed in place, so falls cannot happen. Report it that way.
+
+Bin rule: round 1 missed cubes that lay tilted in their bin. `python eval/rescore.py results/round1_2026-12-13` counts it again and shows old and new side by side.
 
 Checks of the test itself:
 - `tests/test_scoring.py`: the referee's rules.

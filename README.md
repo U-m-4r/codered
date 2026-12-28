@@ -261,8 +261,17 @@ Same 30 scenes with changed light, table and cube shades:
 | B — trained on our videos | 1/30 | 28/90 | 53/90 | 10 | 8 | 24.1 s |
 | C — trained on random plans | 12/30 | 55/90 | 79/90 | 8 | 9 | 37.4 s |
 
-- **Training works.** B places 35.6 points more cubes than A (95 % range +22.2 to +48.9).
-- **We cannot yet say our videos beat random plans.** C did better than B: 17.8 points more cubes in the normal scenes (range 0 to 36.7) and 30.0 more with changed looks (12.2 to 47.8).
+**Corrected on Dec 28.** The tables above missed five cubes that lay tilted in the right bin, because the height limit was a little too low. We changed the rule after seeing the scores, so here are both counts, for every brain ([details](results/round1_2026-12-13/rescored.md)):
+
+| Policy | Full sorts, old → new | Correct cubes, old → new | Changed looks: full sorts | Changed looks: cubes |
+|---|---|---|---|---|
+| A — base | 0 → 0 of 30 | 0 → 0 of 90 | 0 → 0 | 0 → 0 |
+| B — our videos | 5 → **6** of 30 | 32 → **35** of 90 | 1 → **2** | 28 → **29** |
+| C — random plans | 11 → **12** of 30 | 48 → **49** of 90 | 12 → 12 | 55 → 55 |
+
+What it means (corrected count):
+- **Training works.** B places 38.9 points more cubes than A (95 % range +25.6 to +52.2).
+- **We cannot yet say our videos beat random plans.** C did better than B: 15.6 points more cubes in the normal scenes (range -2.2 to +33.3, so this could be chance) and 28.9 more with changed looks (+11.1 to +46.7, a clear gap).
 - **A possible reason, not proven:** both have 44 demos, but B's cover only 10 layouts and C's cover 44.
 - Falls are left out: the base is fixed, so the robot cannot fall.
 

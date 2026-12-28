@@ -8,6 +8,7 @@ W = ROOT / "data/waypoints"
 COLOURS = ("red", "green", "blue")
 CUBE, BIN_OUT, BIN_WALL, BIN_H = 0.055, 0.105, 0.004, 0.050
 TABLE_TOP = 0.994
+HIGHEST_REST = BIN_WALL + CUBE * 3 ** 0.5 / 2      # 5.16 cm: a cube standing on one corner on the bin's floor. Anything higher is held or lies on the rim.
 
 ARM = ("shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow_pitch", "wrist_yaw", "wrist_roll", "wrist_pitch")
 FINGERS = ("index", "middle", "ring", "pinky")
@@ -29,10 +30,10 @@ def home_arm(side):
 
 
 def in_bin(cube_xyz, bin_xyz):
-    """Cube centre inside the bin's inner walls and resting low."""
+    """Cube centre inside the bin's inner walls, and low enough to touch the floor of the bin, flat or tilted."""
     lim = BIN_OUT / 2 - BIN_WALL
     d = np.asarray(cube_xyz) - np.asarray(bin_xyz)
-    return (np.abs(d[..., 0]) < lim) & (np.abs(d[..., 1]) < lim) & (d[..., 2] < BIN_H) & (d[..., 2] > 0)
+    return (np.abs(d[..., 0]) < lim) & (np.abs(d[..., 1]) < lim) & (d[..., 2] < HIGHEST_REST) & (d[..., 2] > 0)
 
 
 class Trajectory:

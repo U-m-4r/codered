@@ -34,6 +34,10 @@ short = play(put(0, 0.2) + put(1, 0.0) + put(2, -0.2) + [(None, None, 0.5)])
 assert not short["success"] and short["correct"] == 3, short                      # must rest for the full second
 held = play(put(0, 0.2) + put(1, 0.0) + [(2, up(0.5, -0.2), 3)])
 assert not held["success"] and held["correct"] == 2, held                         # held above the bin does not count
+tilted = play(put(0, 0.2) + put(1, 0.0) + [(2, up(0.5, -0.2), .2), (2, [0.5, -0.2, TABLE_TOP + 0.051], 2)])
+assert tilted["success"] and tilted["correct"] == 3, tilted                        # lies tilted on the bin's floor: counts
+rim = play(put(0, 0.2) + put(1, 0.0) + [(2, up(0.5, -0.2), .2), (2, [0.5, -0.2, TABLE_TOP + 0.053], 2)])
+assert not rim["success"] and rim["correct"] == 2, rim                             # too high to touch the floor: does not count
 gone = play([(1, [0.3, 0.9, 0.0], 1)])
 assert gone["off_table"] == 1 and gone["correct"] == 0 and gone["lifted"] == 0, gone
 idle = play([(None, None, 2)])
