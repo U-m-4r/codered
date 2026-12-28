@@ -92,6 +92,7 @@ sim\run.ps1 record.py --kind human --max_envs 6
 sim\run.ps1 record.py --kind control --max_envs 6 --limit 50
 python dataset\to_lerobot.py                 # laptop env: -> data/lerobot/human and data/lerobot/control
 python dataset\provenance.py                 # laptop env: which video did each demo come from? -> data/provenance.csv
+python dataset\qa_checks.py                  # laptop env: is the data sound? -> data/qa_report.md
 python tests\test_dataset_loads.py           # GR00T env: does GR00T read both sets?
 ```
 - Each recording run took about 9 minutes on an RTX 4050 laptop (6 GB) with other apps closed. Finished demos are skipped if you restart.
@@ -163,7 +164,7 @@ codered/
 ├── vision/                    # calibrate_table · detect_cubes_bins · track_hands · segment_phases · extract_clip
 ├── retarget/                  # real2sim · arm (IK + hand) · plan_to_waypoints · random_plans · grip search
 ├── sim/                       # scene · layout · replay (physics check) · record (camera demos) · grip tests
-├── dataset/                   # to_lerobot · provenance (todo: qa_checks)
+├── dataset/                   # to_lerobot · provenance · qa_checks
 ├── train/                     # train (B and C, same settings) · report
 ├── eval/                      # make_layouts · run_all · serve · scoring · report
 ├── results/                   # scores of each finished round, no videos or checkpoints
@@ -222,7 +223,7 @@ Also save an annotated debug video per clip (boxes, hand points, phase labels).
 
 ### Stage 5 — Dataset, QA, provenance (`dataset/`)
 - `to_lerobot.py`: HDF5 → GR00T LeRobot format (parquet + mp4 + `meta/modality.json`), embodiment tag per the pinned release. Two equal-size datasets: `human/`, `control/`.
-- `qa_checks.py` → `qa_report.md`: monotonic timestamps · obs/action alignment · consistent shapes · no NaN/inf · no train/test layout overlap · rejection summary.
+- `qa_checks.py` → [`data/qa_report.md`](data/qa_report.md): even timestamps · observation/action alignment · matching lengths and shapes · no missing numbers · no repeated demos · no test layout or test scene in the training data. Exit code 1 if anything is wrong; `tests/test_qa_checks.py` proves that damaged demos are noticed.
 - `provenance.py` → [`data/provenance.csv`](data/provenance.csv): follows every filmed clip and random plan from video to training demo, with a fingerprint of each file and the reason for every rejection. It stops if a training demo is not exactly the recording it claims to be.
 
 ### Stage 6 — GR00T fine-tuning (`train/`, GPU pod)
