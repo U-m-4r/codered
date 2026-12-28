@@ -31,7 +31,7 @@ import gr00t.experiment.experiment as nv
 
 ROOT = Path(__file__).resolve().parent.parent
 TEST_CLIPS = yaml.safe_load((ROOT / "configs/split.yaml").read_text(encoding="utf8"))["test_clips"]
-WRITTEN_BY_GR00T = {"stats.json", "relative_stats.json"}
+RANGES = ("stats.json", "relative_stats.json")               # same files for both brains, see train/ranges.py
 TEST_LAYOUTS = {f.name[:3] for c in TEST_CLIPS for f in (ROOT / "data/extracted").glob(f"L*_clip_{c:02d}.json")}
 
 
@@ -43,10 +43,13 @@ def check_data(path):
     layouts = sorted({e["layout_id"] for e in eps})
     if bad := TEST_LAYOUTS & set(layouts) or {e["source_id"] for e in eps if e["source_id"][:3] in TEST_LAYOUTS}:
         sys.exit(f"STOP: test layouts in the training data: {bad}")
-    files = sorted(f for f in path.rglob("*") if f.is_file() and f.name not in WRITTEN_BY_GR00T)
+    files = sorted(f for f in path.rglob("*") if f.is_file() and f.name not in RANGES)
     n = len([f for f in files if f.suffix == ".parquet"]), len([f for f in files if f.suffix == ".mp4"])
     if n != (len(eps), len(eps)):
         sys.exit(f"STOP: {len(eps)} demos listed but {n[0]} data files and {n[1]} videos found")
+    mine, other = ([(path.parent / k / "meta" / r).read_bytes() if (path.parent / k / "meta" / r).exists() else k for r in RANGES] for k in ("human", "control"))
+    if mine != other:
+        sys.exit("STOP: both datasets need the same joint ranges. Run python train/ranges.py")
     h = hashlib.sha256()
     for f in files:
         h.update(f.relative_to(path).as_posix().encode() + f.read_bytes())
@@ -150,7 +153,7 @@ def nvidia_script(base, data, out, cfg):
     options = [x for k in ("global_batch_size", "max_steps", "save_steps", "learning_rate", "weight_decay", "warmup_ratio", "dataloader_num_workers",
                            "shard_size", "episode_sampling_rate", "num_shards_per_epoch") for x in (f"--{k.replace('_', '-')}", str(cfg[k]))]
     sys.argv = ["launch_finetune.py", "--base-model-path", str(base), "--dataset-path", data.as_posix(), "--output-dir", out.as_posix(), "--embodiment-tag", cfg["embodiment_tag"],
-                "--modality-config-path", str(ROOT / "train/gr1_profile.py"), *yes_no, *options]
+                "--modality-config-path", str(ROOT / "train/g1_profile.py"), *yes_no, *options]
     runpy.run_path(str(GR00T / "gr00t/experiment/launch_finetune.py"), run_name="__main__")
 
 

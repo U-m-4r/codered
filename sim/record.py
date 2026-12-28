@@ -54,33 +54,38 @@ def main():
             for i in range(EVERY):
                 ws.follow(q0, render=i == EVERY - 1)
         vids = [imageio.get_writer(OUT / f"{d['source_id']}.part.mp4", fps=FPS, codec="libx264", quality=None, pixelformat="yuv420p", output_params=["-crf", "16", "-g", "2"]) for d in batch[:real]]
-        S, A, C, frames = [], [], [], int(max(x.duration for x in tr) * FPS)
-        for f in range(frames):
+        ws.start(tr)
+        S, A, C, T = [], [], [], np.zeros(n, int)                 # T: frames until each plan has ended; a plan may wait for its hand (Workspace.play)
+        for f in range(int(1.6 * max(x.duration for x in tr) * FPS)):
+            on = ws.playing()
+            if not on[:real].any():
+                break
+            T += on
             rgb = cam.data.output["rgb"]
             rgb = (rgb.torch if hasattr(rgb, "torch") else rgb)[..., :3].to(torch.uint8).cpu().numpy()
             if a.show:                                          # own eyes on the left, beside the table on the right
                 side = ws.scene["side"].data.output["rgb"].torch[..., :3].to(torch.uint8).cpu().numpy()
                 rgb = np.concatenate([np.pad(rgb, ((0, 0), (0, 480 - 256), (0, 0), (0, 0))), side], 2)
             for i in range(real):
-                if f < tr[i].duration * FPS:
+                if on[i]:
                     vids[i].append_data(rgb[i])
             S.append(to_state(ws.legs_now(), ws.as_planned()))
-            A.append(to_action(np.stack([x((f + 1) / FPS) for x in tr])))
             C.append(ws.cubes())
             for i in range(EVERY):
-                ws.follow(np.stack([x(f / FPS + (i + 1) / HZ) for x in tr]), render=i == EVERY - 1)
-        final = ws.cubes()
+                ws.play(render=i == EVERY - 1)
+            A.append(to_action(ws.q_plan))                        # where the plan has got to one frame later
+        final, up, ended = ws.cubes(), ws.pose()[:, 2] > 0.55, ~ws.playing()
         for i, d in enumerate(batch[:real]):
             vids[i].close()
             ok = {c: bool(in_bin(final[i, j], d["bins"][c])) for j, c in enumerate(COLOURS)}
-            T, part, done = int(np.ceil(tr[i].duration * FPS)), OUT / f"{d['source_id']}.part.mp4", all(ok.values()) or a.show
-            T = min(T, frames)
+            t, part, good = int(T[i]), OUT / f"{d['source_id']}.part.mp4", bool(all(ok.values()) and up[i] and ended[i])
+            done = good or a.show
             if done:
                 part.replace(OUT / f"{d['source_id']}.mp4")
-                np.savez_compressed(OUT / f"{d['source_id']}.npz", state=np.array(S)[:T, i].astype(np.float32), action=np.array(A)[:T, i].astype(np.float32), cubes=np.array(C)[:T, i].astype(np.float32))
+                np.savez_compressed(OUT / f"{d['source_id']}.npz", state=np.array(S)[:t, i].astype(np.float32), action=np.array(A)[:t, i].astype(np.float32), cubes=np.array(C)[:t, i].astype(np.float32))
             else:
                 part.unlink()
-            results[d["source_id"]] = dict(id=d["source_id"], layout=d["layout_id"], success=done, cubes=ok, frames=T, retarget_config=d["retarget_config"])
+            results[d["source_id"]] = dict(id=d["source_id"], layout=d["layout_id"], success=good, cubes=ok, frames=t, retarget_config=d["retarget_config"])
         log.write_text(json.dumps([results[x] for x in sorted(results)], indent=1))
         print(f"[record] {k + real}/{len(plans)}  successes so far {sum(r['success'] for r in results.values())}/{len(results)}  {time.time() - t0:.0f} s", flush=True)
 

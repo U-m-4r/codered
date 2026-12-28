@@ -15,14 +15,14 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 D = ROOT / "data"
-FPS, JOINTS = 20, 29              # 26 arm and hand joints + 3 waist joints that stay at 0
+FPS, N_STATE, N_ACTION = 20, 43, 35
 TEST_LAYOUTS = {f"L{n:02d}" for n in yaml.safe_load((ROOT / "configs/split.yaml").read_text(encoding="utf8"))["test_clips"]}      # one clip per layout, same number
 VIDEO = "videos/chunk-000/observation.images.ego_view"
 SAME_SCENE_M = 0.02          # same bin order and every cube closer than this = the same scene
 CHECKS = {
     "length": "Listed length, table rows and video frames agree",
     "time": "Timestamps rise by exactly 1/20 s",
-    "shape": "Every row has 29 joint positions and 29 commands, the 3 waist ones 0",
+    "shape": "Every row has 43 joint positions and 35 commands; walking command 0, hip height constant",
     "finite": "No missing or infinite numbers",
     "aligned": "Commands lead the measured joints by 0 to 0.5 s, never lag",
     "ends": "Only the last row is marked as the end",
@@ -47,14 +47,14 @@ def check_demo(t, frames, length):
     done = t["next.done"].to_numpy()
     if len(t) == 0 or done[:-1].any() or not done[-1]:
         bad.append("ends")
-    if any(len(x) != JOINTS for c in ("observation.state", "action") for x in t[c]):
+    if any(len(x) != n for c, n in (("observation.state", N_STATE), ("action", N_ACTION)) for x in t[c]):
         return bad + ["shape"], k
     s, a = np.stack(t["observation.state"]), np.stack(t["action"])
-    if s[:, 26:].any() or a[:, 26:].any():
+    if a[:, 32:].any() or np.ptp(a[:, 31]) > 0:
         bad.append("shape")
     if not np.isfinite(s).all() or not np.isfinite(a).all():
         return bad + ["finite"], k
-    k = lead(s, a)
+    k = lead(s[:, 15:43], a[:, :28])                  # arms and hands
     if not 0 <= k <= FPS // 2:
         bad.append("aligned")
     return bad, k
@@ -84,7 +84,7 @@ def main():
         def one(e):
             i = e["episode_index"]
             t = pd.read_parquet(p / f"data/chunk-000/episode_{i:06d}.parquet")
-            motion = hashlib.sha256(np.stack(t["action"]).tobytes()).hexdigest() if all(len(x) == JOINTS for x in t["action"]) else str(i)
+            motion = hashlib.sha256(np.stack(t["action"]).tobytes()).hexdigest() if all(len(x) == N_ACTION for x in t["action"]) else str(i)
             return (*check_demo(t, frames_in(p / VIDEO / f"episode_{i:06d}.mp4"), e["length"]), motion, t["index"].iloc[0], t["index"].iloc[-1])
         with ThreadPoolExecutor(8) as pool:
             res = list(pool.map(one, eps))

@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "sim"))
-from layout import GR1_FPS, Trajectory, to_gr1
+from layout import FPS, Trajectory, to_action
 
 port = int(sys.argv[1]) if len(sys.argv) > 1 else 5556
 tr = {int(f.stem[-2:]): Trajectory(json.loads(f.read_text())) for f in (ROOT / "tests/out/eval_plans").glob("test_*.json")}
@@ -21,7 +21,7 @@ with Listener(("127.0.0.1", port), authkey=b"codered-local") as server:
             except EOFError:
                 break
             first, f = divmod(int(q["seed"]), 10000)
-            act = [[to_gr1(tr[min(first + i, 30)]((f + k + 1) / GR1_FPS)) for k in range(16)] for i in range(len(q["joints"]))]
+            act = [[to_action(tr[min(first + i, 30)]((f + k + 1) / FPS)) for k in range(30)] for i in range(len(q["joints"]))]
             b = io.BytesIO()
             np.savez(b, action=np.array(act, np.float32))
             c.send_bytes(b.getvalue())

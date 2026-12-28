@@ -1,6 +1,6 @@
 """Is a real, full-size GR00T N1.6 wired up correctly?  GR00T environment, about a minute on a GPU with 6 GB or more.
 
-  python tests/test_base_model.py                                        the untrained model, on NVIDIA's own GR1 demos
+  python tests/test_base_model.py                                        the untrained model, on NVIDIA's own demos (their GR1 robot: the only one it can do untrained)
   python tests/test_base_model.py --model CHECKPOINT --data data/lerobot/human     a trained one: does it use the camera?
 
 It measures the model's own training error (0 = perfect) on moments whose right answer is known, then again with one input spoilt.
@@ -15,7 +15,11 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "train"))
 from gr00t_env import BASE, GR00T
 import gr00t.model  # noqa: F401
-from gr1_profile import CAMERA, PROFILE, TAG
+import json
+import g1_profile
+from gr00t.configs.data.embodiment_configs import MODALITY_CONFIGS
+from gr00t.data.embodiment_tags import EmbodimentTag
+from gr00t.data.utils import parse_modality_configs
 from gr00t.data.dataset.lerobot_episode_loader import LeRobotEpisodeLoader
 from gr00t.data.dataset.sharded_single_step_dataset import extract_step_data
 from gr00t.data.types import MessageType
@@ -36,6 +40,10 @@ def main():
     p.add_argument("--model", default=BASE)
     p.add_argument("--data", type=Path, default=GR00T / "demo_data/gr1.PickNPlace")
     a = p.parse_args()
+    TAG, PROFILE = g1_profile.TAG, g1_profile.PROFILE
+    if a.model == BASE:
+        TAG = EmbodimentTag.GR1
+        PROFILE = MODALITY_CONFIGS[TAG.value] = parse_modality_configs(json.loads((Path(BASE) / "processor_config.json").read_text())["processor_kwargs"]["modality_configs"])[TAG.value]
     load = gp.AutoModel.from_pretrained
     gp.AutoModel.from_pretrained = lambda d: load(d, torch_dtype=torch.bfloat16, low_cpu_mem_usage=True)      # half the memory while loading; NVIDIA's code converts to this anyway
     policy = gp.Gr00tPolicy(embodiment_tag=TAG, model_path=a.model, device="cpu")

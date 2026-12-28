@@ -50,12 +50,22 @@ class Steady:
     def __init__(self, n):
         r = Robot("g1", 0.0)
         self.arms, self.d = [Chain(r, s) for s in ("left", "right")], np.zeros((n, 2, 7))
+        self.want, self.damp = np.zeros((n, 2, 7)), np.full((n, 2), 0.05)
         self.miss = np.zeros((n, 2))                     # how far each hand is from its place in the room, metres
 
     def reset(self):
         self.d[:] = 0
+        self.want[:], self.damp[:] = 0, 0.05
 
-    def __call__(self, q, pelvis_xyz, pelvis_R, on=None, rounds=2, damping=0.03, most=0.8):
+    @staticmethod
+    def off(a, q0, d, p, R, turn=0.06):
+        """How far the wrist is off with correction d. turn: metres that one radian of wrong hand angle counts for."""
+        m, o, x = a.fk(np.hstack([q0[:, :3], q0[:, 3:] + d]))
+        E = R @ m[:, :3, :3].transpose(0, 2, 1)
+        e = np.hstack([p - m[:, :3, 3], turn * 0.5 * np.stack([E[:, 2, 1] - E[:, 1, 2], E[:, 0, 2] - E[:, 2, 0], E[:, 1, 0] - E[:, 0, 1]], 1)])
+        return m, np.concatenate([np.cross(x, m[:, None, :3, 3] - o), turn * x], 2).transpose(0, 2, 1), e, (e ** 2).sum(1)
+
+    def __call__(self, q, pelvis_xyz, pelvis_R, on=None, rounds=3, most=0.8):
         """q (n, 31): the plan's angles; pelvis: where it really is. -> angles that put the wrists where the plan means them to be."""
         out = np.array(q, float)
         for k, a in enumerate(self.arms):
@@ -64,16 +74,21 @@ class Steady:
             goal[:, 2, 3] += PELVIS_Z                                               # in the room
             Rt = pelvis_R.transpose(0, 2, 1)
             p, R = np.einsum("nij,nj->ni", Rt, goal[:, :3, 3] - pelvis_xyz), Rt @ goal[:, :3, :3]
-            d = self.d[:, k].copy()
-            for _ in range(rounds):
-                m, o, x = a.fk(np.hstack([q0[:, :3], q0[:, 3:] + d]))
-                E = R @ m[:, :3, :3].transpose(0, 2, 1)
-                e = np.hstack([p - m[:, :3, 3], 0.15 * 0.5 * np.stack([E[:, 2, 1] - E[:, 1, 2], E[:, 0, 2] - E[:, 2, 0], E[:, 1, 0] - E[:, 0, 1]], 1)])
-                J = np.concatenate([np.cross(x, m[:, None, :3, 3] - o), 0.15 * x], 2).transpose(0, 2, 1)
-                b = e + np.einsum("nij,nj->ni", J, d)
-                JT = J.transpose(0, 2, 1)
-                d = np.einsum("nij,nj->ni", JT, np.linalg.solve(J @ JT + damping ** 2 * 0.05 * np.eye(6), b[..., None])[..., 0])
-                d = np.clip(np.clip(d, -most, most), a.lo - q0[:, 3:], a.hi - q0[:, 3:])
+            d, damp = self.want[:, k].copy(), self.damp[:, k]
+            m, J, e, cost = self.off(a, q0, d, p, R)
+            for _ in range(rounds):                                                  # steps are taken only if they help: near full stretch a plain solution would throw the hand away
+                q = q0[:, 3:] + d
+                pull = np.einsum("nji,nj->ni", J, e)                                 # a joint at its limit does not take part if it would have to go further
+                J2 = J * ~(((q <= a.lo + 1e-6) & (pull < 0)) | ((q >= a.hi - 1e-6) & (pull > 0)))[:, None]
+                step = np.einsum("nji,nj->ni", J2, np.linalg.solve(J2 @ J2.transpose(0, 2, 1) + damp[:, None, None] ** 2 * np.eye(6), e[..., None])[..., 0])
+                size = np.abs(step).max(1, keepdims=True)
+                new = np.clip(np.clip(d + step * np.minimum(1, 0.3 / np.maximum(size, 1e-9)), -most, most), a.lo - q0[:, 3:], a.hi - q0[:, 3:])
+                m2, J_, e_, c_ = self.off(a, q0, new, p, R)
+                ok = c_ < cost
+                d, cost = np.where(ok[:, None], new, d), np.where(ok, c_, cost)
+                J, e = np.where(ok[:, None, None], J_, J), np.where(ok[:, None], e_, e)
+                damp[:] = np.clip(np.where(ok, damp * 0.6, damp * 3), 0.01, 0.5)
+            self.want[:, k] = d * 0.998                                              # slowly forgets, so that the arm returns to the plan's own posture
             far = np.hypot(pelvis_xyz[:, 0], pelvis_xyz[:, 1]) / 0.25 + np.abs(np.arctan2(pelvis_R[:, 1, 0], pelvis_R[:, 0, 0])) / 0.9
             d = d * np.clip(2 - far, 0, 1)[:, None]                                  # far off its place the robot steps back first, arms as planned
             if on is not None:

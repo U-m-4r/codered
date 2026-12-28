@@ -52,15 +52,15 @@ def test_missing_demo_is_refused(tmp_path):
 def test_trained_brain_loads_and_moves(brain):
     from gr00t.data.embodiment_tags import EmbodimentTag
     from gr00t.policy.gr00t_policy import Gr00tPolicy
-    p = Gr00tPolicy(embodiment_tag=EmbodimentTag.GR1, model_path=str(OUT / brain / "checkpoint-60"), device="cuda")
-    state = {k: np.zeros((2, 1, n), np.float32) for k, n in (("left_arm", 7), ("right_arm", 7), ("left_hand", 6), ("right_hand", 6), ("waist", 3))}
+    p = Gr00tPolicy(embodiment_tag=EmbodimentTag.UNITREE_G1, model_path=str(OUT / brain / "checkpoint-60"), device="cuda")
+    state = {k: np.zeros((2, 1, n), np.float32) for k, n in (("left_leg", 6), ("right_leg", 6), ("waist", 3), ("left_arm", 7), ("right_arm", 7), ("left_hand", 7), ("right_hand", 7))}
     video = {p.modality_configs["video"].modality_keys[0]: np.zeros((2, 1, 256, 256, 3), np.uint8)}
     a, _ = p.get_action(dict(video=video, state=state, language={p.language_key: [["sort the three cubes into the bins of the same colour"]] * 2}))
-    assert a["left_arm"].shape == (2, 16, 7) and all(np.isfinite(v).all() for v in a.values())
-    # every brain must scale the joints like NVIDIA's model does, or A, B and C could not be compared
-    used, nvidia = (json.loads((d / "statistics.json").read_text())["gr1"] for d in (OUT / brain / "checkpoint-60", TINY))
-    assert used == nvidia
-    limit = np.array(nvidia["relative_action"]["left_arm"]["max"])                            # moves are relative to the current joints, here 0
+    assert a["left_arm"].shape == (2, 30, 7) and all(np.isfinite(v).all() for v in a.values())
+    # both brains must scale the joints the same way, or B and C could not be compared
+    used, other = (json.loads((OUT / b / "checkpoint-60/statistics.json").read_text())["unitree_g1"] for b in ("human", "control"))
+    assert used == other
+    limit = np.array(used["relative_action"]["left_arm"]["max"])                            # moves are relative to the current joints, here 0
     assert (a["left_arm"] <= limit + 1e-4).all()
 
 

@@ -26,6 +26,7 @@ AGILE = f"{ISAACLAB_NUCLEUS_DIR}/Policies/Agile/agile_locomotion.pt"
 LEGS = [".*_hip_.*_joint", ".*_knee_joint", ".*_ankle_.*_joint"]
 SEEN = [".*_shoulder_.*_joint", ".*_elbow_joint", ".*_wrist_.*_joint", *LEGS, "waist_.*_joint"]
 POLICY_EVERY = 4                                         # physics steps (200 Hz) per answer of the walking policy (50 Hz)
+PLACE_X = 0.03                                           # the body tends to sway back, out of reach of the bins, so it stands this much closer than the plans assume; the arms make up for it
 STOP_SHORT = 0.12                                        # the policy ignores very slow commands and stops this far before the goal (arms in the waiting pose)
 # Isaac Lab allows the fingers 300 N m; these are the real motors' limits from Unitree's own robot file.
 _HANDS = ImplicitActuatorCfg(joint_names_expr=[".*_hand_.*"], stiffness=20.0, damping=1.0, armature=0.001, joint_effort_limit={".*_hand_thumb_0_joint": 2.45, ".*_hand_(index|middle)_.*": 1.4, ".*_hand_thumb_[12]_joint": 1.4})
@@ -129,7 +130,7 @@ class Workspace:
         self.sim.step(render=render)
         self.scene.update(self.dt)
 
-    def walk_to(self, goal=(0.0, 0.0, 0.0), speed=0.45, turn=0.6):
+    def walk_to(self, goal=(PLACE_X, 0.0, 0.0), speed=0.45, turn=0.6):
         """Steer toward (x, y, yaw). Call it on every policy step while walking; at the goal the policy just balances. -> distance, angle left"""
         p = self.pose()
         dx, dy, yaw = goal[0] + STOP_SHORT - p[:, 0], goal[1] - p[:, 1], p[:, 3]
@@ -154,6 +155,7 @@ class Workspace:
             p = (d.root_pos_w.torch - self.origins).cpu().numpy()
             self.now = self.steady(q_plan, p, R, self.fix)
             yaw = np.arctan2(R[:, 1, 0], R[:, 0, 0])
+            p = p - [PLACE_X, 0, 0]
             v = np.column_stack([-np.cos(yaw) * p[:, 0] - np.sin(yaw) * p[:, 1], np.sin(yaw) * p[:, 0] - np.cos(yaw) * p[:, 1], -yaw])
             least, slack = np.array([0.13, 0.13, 0.2]), np.array([0.02, 0.02, 0.05])               # the policy ignores slower commands; inside the slack it stands
             v = np.where(np.abs(v) > slack, np.sign(v) * np.clip(np.abs(v) * [2.0, 2.0, 4.0], least, [0.3, 0.3, 0.8]), 0) * self.keep[:, None]
@@ -167,7 +169,8 @@ class Workspace:
     def play(self, render=False):
         """One physics step of the plans given to start(). Every copy has its own clock: it slows down while a hand is off its place, until body and arm have caught up."""
         if self.count % POLICY_EVERY == 0:
-            rate = np.clip((0.035 - self.steady.miss.max(1)) / 0.02, 0.1, 1.0) if np.ndim(self.fix) == 0 else 1.0
+            rate = np.clip((0.045 - self.steady.miss.max(1)) / 0.03, 0.25, 1.0)
+            rate = np.where(self.fix, rate, 1.0)
             self.t = self.t + rate * POLICY_EVERY * self.dt
             self.q_plan = np.stack([x(t) for x, t in zip(self.plans, self.t)])
         self.follow(self.q_plan, render)

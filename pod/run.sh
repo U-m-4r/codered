@@ -17,6 +17,7 @@ case "${1:-}" in
     export PYTHONUTF8=1
     for b in human control; do echo "=== train $b $(date)"; $PY -u train/train.py $b; done
     for b in human control; do echo "=== does $b use its camera?"; $PY tests/test_base_model.py --model outputs/$b/checkpoint-5000 --data data/lerobot/$b 2>&1 | grep -E "^\[base\]|STOP" || echo "WARNING: this check did not run"; done    # only informs; the robot test decides
+    $PY train/base_g1.py | grep "^\[base\]"
     echo "=== compare trainings $(date)"; $PY train/report.py
     echo "=== test $(date)"; $PY -u eval/run_all.py || $PY -u eval/run_all.py        # a second try continues where the first stopped
     $PY eval/report.py
