@@ -75,3 +75,25 @@ def write_bin_usd(colour, rgb):
     f = ROOT / f"sim/assets/bin_{colour}.usda"
     f.write_text(s + "}\n")
     return f.as_posix()
+
+
+# ---- GR00T N1.6's own G1 format: 43 joint positions in, 35 numbers out ----
+STATE_PARTS = dict(left_leg=(0, 6), right_leg=(6, 12), waist=(12, 15), left_arm=(15, 22), right_arm=(22, 29), left_hand=(29, 36), right_hand=(36, 43))
+ACTION_PARTS = dict(left_arm=(0, 7), right_arm=(7, 14), left_hand=(14, 21), right_hand=(21, 28), waist=(28, 31), base_height_command=(31, 32), navigate_command=(32, 35))
+LEG = ("hip_pitch", "hip_roll", "hip_yaw", "knee", "ankle_pitch", "ankle_roll")
+LEG_JOINTS = [f"{s}_{j}_joint" for s in ("left", "right") for j in LEG]
+
+
+def to_state(legs, q):
+    return np.concatenate([legs, q], -1)
+
+
+def to_action(q):
+    """The walking policy keeps the robot in its place while it sorts, so the walking command is 0 and the hip height constant."""
+    q = np.asarray(q)
+    return np.concatenate([q[..., 3:], q[..., :3], np.full(q.shape[:-1] + (1,), HIP_HEIGHT), np.zeros(q.shape[:-1] + (3,))], -1)
+
+
+def from_action(v):
+    v = np.asarray(v)
+    return np.concatenate([v[..., 28:31], v[..., :28]], -1)

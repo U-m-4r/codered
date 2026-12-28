@@ -50,11 +50,12 @@ class Steady:
     def __init__(self, n):
         r = Robot("g1", 0.0)
         self.arms, self.d = [Chain(r, s) for s in ("left", "right")], np.zeros((n, 2, 7))
+        self.miss = np.zeros((n, 2))                     # how far each hand is from its place in the room, metres
 
     def reset(self):
         self.d[:] = 0
 
-    def __call__(self, q, pelvis_xyz, pelvis_R, on=None, rounds=2, damping=0.03, most=0.6):
+    def __call__(self, q, pelvis_xyz, pelvis_R, on=None, rounds=2, damping=0.03, most=0.8):
         """q (n, 31): the plan's angles; pelvis: where it really is. -> angles that put the wrists where the plan means them to be."""
         out = np.array(q, float)
         for k, a in enumerate(self.arms):
@@ -73,10 +74,11 @@ class Steady:
                 JT = J.transpose(0, 2, 1)
                 d = np.einsum("nij,nj->ni", JT, np.linalg.solve(J @ JT + damping ** 2 * 0.05 * np.eye(6), b[..., None])[..., 0])
                 d = np.clip(np.clip(d, -most, most), a.lo - q0[:, 3:], a.hi - q0[:, 3:])
-            far = np.hypot(pelvis_xyz[:, 0], pelvis_xyz[:, 1]) / 0.12 + np.abs(np.arctan2(pelvis_R[:, 1, 0], pelvis_R[:, 0, 0])) / 0.35
+            far = np.hypot(pelvis_xyz[:, 0], pelvis_xyz[:, 1]) / 0.25 + np.abs(np.arctan2(pelvis_R[:, 1, 0], pelvis_R[:, 0, 0])) / 0.9
             d = d * np.clip(2 - far, 0, 1)[:, None]                                  # far off its place the robot steps back first, arms as planned
             if on is not None:
                 d = d * np.asarray(on)[:, None]
             self.d[:, k] += (d - self.d[:, k]) * 0.07                                # gradual (about 0.3 s), so that arms and legs do not chase each other
+            self.miss[:, k] = np.linalg.norm(p - a.fk(np.hstack([q0[:, :3], q0[:, 3:] + self.d[:, k]]))[0][:, :3, 3], axis=1)
             out[:, a.ids[3:]] = q0[:, 3:] + self.d[:, k]
         return out

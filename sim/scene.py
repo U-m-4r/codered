@@ -18,7 +18,7 @@ from isaaclab_physx.renderers import IsaacRtxRendererCfg
 from isaaclab_physx.sim.schemas import PhysxRigidBodyCfg
 from isaaclab_physx.sim.spawners.materials import PhysxRigidBodyMaterialCfg
 from steady import Steady
-from layout import COLOURS, CUBE, HIP_HEIGHT, JOINTS, PHYSICS_HZ, TABLE_EDGE, TABLE_TOP, write_bin_usd
+from layout import COLOURS, CUBE, HIP_HEIGHT, JOINTS, LEG_JOINTS, PHYSICS_HZ, TABLE_EDGE, TABLE_TOP, write_bin_usd
 
 RGB = dict(red=(0.80, 0.05, 0.05), green=(0.05, 0.55, 0.10), blue=(0.05, 0.15, 0.75))
 CUBE_KG, FRICTION = 0.08, 1.0
@@ -69,6 +69,7 @@ class Workspace:
         self.robot, self.origins = self.scene["robot"], self.scene.env_origins
         self.ids = [self.robot.joint_names.index(j) for j in JOINTS]
         self.legs, self.seen = self.robot.find_joints(LEGS)[0], self.robot.find_joints(SEEN)[0]
+        self.leg_ids = [self.robot.joint_names.index(j) for j in LEG_JOINTS]
         self.default = self.robot.data.default_joint_pos.torch.clone()
         self.policy = torch.jit.load(retrieve_file_path(AGILE), map_location=self.dev).eval()
         self.warm = False
@@ -154,9 +155,25 @@ class Workspace:
             self.now = self.steady(q_plan, p, R, self.fix)
             yaw = np.arctan2(R[:, 1, 0], R[:, 0, 0])
             v = np.column_stack([-np.cos(yaw) * p[:, 0] - np.sin(yaw) * p[:, 1], np.sin(yaw) * p[:, 0] - np.cos(yaw) * p[:, 1], -yaw])
-            v = np.clip(v * [2.0, 2.0, 4.0], [-0.3, -0.3, -0.8], [0.3, 0.3, 0.8]) * self.keep[:, None]
+            least, slack = np.array([0.13, 0.13, 0.2]), np.array([0.02, 0.02, 0.05])               # the policy ignores slower commands; inside the slack it stands
+            v = np.where(np.abs(v) > slack, np.sign(v) * np.clip(np.abs(v) * [2.0, 2.0, 4.0], least, [0.3, 0.3, 0.8]), 0) * self.keep[:, None]
             self.command[:, :3] = torch.as_tensor(v, dtype=torch.float32, device=self.dev)
         self.step(self.now, render)
+
+    def start(self, plans):
+        self.plans, self.t, self.ends = plans, np.zeros(len(plans)), np.array([x.duration for x in plans])
+        self.q_plan = np.stack([x(0) for x in plans])
+
+    def play(self, render=False):
+        """One physics step of the plans given to start(). Every copy has its own clock: it slows down while a hand is off its place, until body and arm have caught up."""
+        if self.count % POLICY_EVERY == 0:
+            rate = np.clip((0.035 - self.steady.miss.max(1)) / 0.02, 0.1, 1.0) if np.ndim(self.fix) == 0 else 1.0
+            self.t = self.t + rate * POLICY_EVERY * self.dt
+            self.q_plan = np.stack([x(t) for x, t in zip(self.plans, self.t)])
+        self.follow(self.q_plan, render)
+
+    def playing(self):
+        return self.t < self.ends
 
     def walk_in(self, q_wait, seconds=9.0, each=None):
         """Walks from wherever it was put to its place at the table, arms in the waiting pose, and settles. each(): called after every 1/50 s."""
@@ -178,7 +195,7 @@ class Workspace:
         return self.robot.data.joint_pos.torch[:, self.ids].cpu().numpy()
 
     def legs_now(self):
-        return self.robot.data.joint_pos.torch[:, self.legs].cpu().numpy()
+        return self.robot.data.joint_pos.torch[:, self.leg_ids].cpu().numpy()
 
     def cubes(self):
         """(copies, 3 colours, xyz) in the robot frame."""
@@ -187,10 +204,10 @@ class Workspace:
 
 @configclass
 class CameraSceneCfg(SortSceneCfg):
-    """Adds the one sensor the policy gets: a colour camera in the G1's head, where the real robot has its own (47.6 degrees down)."""
+    """Adds the one sensor the policy gets: a colour camera in the G1's head, where the real robot has its own tilted 38 degrees down."""
     ego = CameraCfg(prim_path="{ENV_REGEX_NS}/Robot/torso_link/head_link/ego", update_period=0.0, height=256, width=256, data_types=["rgb"],
                     renderer_cfg=IsaacRtxRendererCfg(), spawn=sim_utils.PinholeCameraCfg(focal_length=14.0, horizontal_aperture=20.955, clipping_range=(0.05, 5.0)),
-                    offset=CameraCfg.OffsetCfg(pos=(0.04485, 0.0, 0.35325), rot=(-0.65928, 0.65928, -0.25563, 0.25563), convention="ros"))
+                    offset=CameraCfg.OffsetCfg(pos=(0.04485, 0.0, 0.35325), rot=(0.63554, -0.63554, 0.30998, -0.30998), convention="ros"))
 
 
 @configclass
@@ -198,7 +215,7 @@ class ShowSceneCfg(CameraSceneCfg):
     """Adds a camera beside the table, for people to watch."""
     side = CameraCfg(prim_path="{ENV_REGEX_NS}/side", update_period=0.0, height=480, width=640, data_types=["rgb"], renderer_cfg=IsaacRtxRendererCfg(),
                      spawn=sim_utils.PinholeCameraCfg(focal_length=18.0, horizontal_aperture=20.955, clipping_range=(0.05, 20.0)),
-                     offset=CameraCfg.OffsetCfg(pos=(1.9, 1.5, 1.75), rot=(0.2706, 0.6533, -0.6533, -0.2706), convention="ros"))
+                     offset=CameraCfg.OffsetCfg(pos=(1.55, 1.15, 1.75), rot=(0.37283, 0.78166, -0.45129, -0.21526), convention="ros"))
 
 
 def change_look(ws, seeds):

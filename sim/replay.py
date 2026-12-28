@@ -43,11 +43,13 @@ with launch_simulation(cfg, a):
         arrived = ws.pose()
         print("[walk] stopped off its place by up to", np.abs(arrived[:, [0, 1, 3]] * [1000, 1000, 57.3]).max(0).round(), "mm, mm, deg; moved cubes:", int((np.abs(ws.cubes() - np.array([[l["cubes"][c] for c in COLOURS] for l in lay])).max((1, 2)) > 0.005).sum()), "fallen:", int((arrived[:, 2] < 0.55).sum()), flush=True)
         t, note = 0.0, [{} for _ in batch]
+        miss = [[] for _ in batch]
         todo, drift = [list(x.events) for x in tr], np.zeros((n, 3))
         if a.compare:
             ws.fix, ws.keep = np.arange(n) % 4 % 2 == 1, np.arange(n) % 4 >= 2
-        while t < max(x.duration for x in tr):
-            ws.follow(np.stack([x(t) for x in tr]), render=bool(a.visualizer))
+        ws.start(tr)
+        while ws.playing().any() and t < 1.6 * max(x.duration for x in tr):
+            ws.play(render=bool(a.visualizer))
             drift = np.maximum(drift, np.abs(ws.pose()[:, [0, 1, 3]])) if round(t / ws.dt) % 20 == 0 else drift
             t += ws.dt
             if a.compare and round(t / ws.dt) % 200 == 0:
@@ -60,20 +62,23 @@ with launch_simulation(cfg, a):
                         _, pick, col, name, arm = ev[0]
                         s = PARTS[f"{arm}_arm"]
                         f = PARTS[f"{arm}_hand"]
-                        dq = np.degrees(q[i] - tr[i](t))
-                        print(f"[trace] {batch[i]['source_id']} {pick} {col:5} {name:5} t={t:5.2f} cube moved {((cc[i, COLOURS.index(col)] - np.array(lay[i]['cubes'][col])) * 1000).round(1)} mm  pelvis {(pel[i] * [1000, 1000, 1000, 57.3]).round(1)}  arm err {dq[s].round(1)}  fingers {q[i][f].round(2)} want {tr[i](t)[f].round(2)}", flush=True)
+                        dq = np.degrees(q[i] - ws.q_plan[i])
+                        print(f"[trace] {batch[i]['source_id']} {pick} {col:5} {name:5} t={t:5.2f} cube moved {((cc[i, COLOURS.index(col)] - np.array(lay[i]['cubes'][col])) * 1000).round(1)} mm  pelvis {(pel[i] * [1000, 1000, 1000, 57.3]).round(1)}  arm err {dq[s].round(1)}  fingers {q[i][f].round(2)} want {ws.q_plan[i][f].round(2)}", flush=True)
             for i, ev in enumerate(todo):
-                while ev and t >= ev[0][0]:
+                while ev and ws.t[i] >= ev[0][0]:
                     _, pick, col, name, arm = ev.pop(0)
+                    if name in ("grasp", "release"):
+                        miss[i].append(int(1000 * ws.steady.miss[i, 0 if arm == "left" else 1]))
                     if name in ("lift", "carry", "lower"):
                         c = ws.cubes() if c is None else c
                         if c[i, COLOURS.index(col), 2] - TABLE_TOP < (0.10 if name != "lower" else 0.07) and col not in note[i]:
                             note[i][col] = f"lost at {name} ({arm} arm, pick {pick})"
+        print(f"[replay] plans take {max(x.duration for x in tr):.0f} s at most, ran {t:.0f} s, unfinished {int(ws.playing().sum())}", flush=True)
         fell = ws.pose()[:, 2] < 0.55
         final = ws.cubes()
         for i, d in enumerate(batch[:real]):
             ok = {c: bool(in_bin(final[i, j], d["bins"][c])) for j, c in enumerate(COLOURS)}
-            res.append(dict(id=d["source_id"], success=all(ok.values()) and not fell[i], fell=bool(fell[i]), cubes=ok, duration_s=round(tr[i].duration, 1), drift=(drift[i] * [1000, 1000, 57.3]).round().tolist(),
+            res.append(dict(id=d["source_id"], success=all(ok.values()) and not fell[i], fell=bool(fell[i]), cubes=ok, duration_s=round(tr[i].duration, 1), finished=bool(ws.t[i] >= tr[i].duration), hand_off_mm=miss[i], drift=(drift[i] * [1000, 1000, 57.3]).round().tolist(),
                             problems={c: note[i].get(c, "held, but landed outside the bin") for c, v in ok.items() if not v}, final=final[i].round(3).tolist()))
             if not all(ok.values()):
                 print(f"[replay] {d['source_id']}: {sum(ok.values())}/3 {'FELL ' if fell[i] else ''}{res[-1]['problems']}", flush=True)
