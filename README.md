@@ -48,8 +48,10 @@ on that data, and **prove** that the human videos are what made the robot better
 | **Round 2:** 60 new clips, one per layout (L01 to L48 train, L49 to L60 test only) | Dec 28 | ✅ done, all 60 tracked |
 | Robot changed from the fixed GR1 to a **Unitree G1 that walks to the table and balances while it sorts** | Dec 28 | ✅ done |
 | Physics check on the G1, walking in first: 43/48 video layouts fully sorted, 136/144 cubes, no falls | Dec 28 | ✅ done |
-| Camera recording, datasets, 30 new test scenes (12 from our test clips, 18 random) for the G1 | Dec 28 | 🔄 in progress |
-| Round 2: train B on the G1, test A and B on the rented GPU | Dec 28 | ⬜ todo |
+| Camera recording, dataset (41 demos), 30 new test scenes (12 from our test clips, 18 random) for the G1 | Dec 28 | ✅ done |
+| First try on the G1: B trained 5,000 steps, A and B tested on the rented GPU | Dec 28 | ✅ done: B 2/90 cubes, no full sort ([results](results/g1_first_try_2026-12-28/README.md)) |
+| Second try: 418 demos from the same 48 training clips, cubes moved up to about 2.5 cm, 10,000 steps | Dec 29 | 🔄 trained; practice scenes 8/72 cubes; test on the 30 scenes running ([results so far](results/g1_second_try_2026-12-29/README.md)) |
+| Third try: more copies, cubes moved further, training continues from the second try | Dec 29 | 🔄 recording |
 
 ---
 
@@ -177,7 +179,7 @@ codered/
 ├── train/                     # train (B and C, same settings) · report
 ├── eval/                      # make_layouts · run_all · serve · scoring · report
 ├── results/                   # scores of each finished round, no videos or checkpoints
-├── pod/                       # setup · check · run · copy, with exact Linux package versions
+├── pod/                       # setup · check · run · copy, with exact Linux package versions; film/ = live Isaac Sim window in a browser
 └── docs/                      # PS explainer + implementation plan (PDF)
 ```
 
@@ -292,6 +294,21 @@ What it means (corrected count):
 ![How far each cube got](results/round1_2026-12-13/failures_steps.png)
 
 Full report, raw scores per scene and loss curves: [results/round1_2026-12-13](results/round1_2026-12-13/).
+
+### Round 2 results on the Unitree G1 (Dec 28, GR00T N1.6)
+
+Harder than round 1: the robot walks to the table, stands freely and can fall. 30 unseen scenes, 90 cubes, same scenes and seeds for A and B:
+
+| Policy | Full sorts | Correct cubes | Cubes lifted | Falls | Changed looks: cubes |
+|---|---|---|---|---|---|
+| A — base, untrained on this task | 0/30 | 0/90 | 15/90 | 30 | 0/90 |
+| B — trained on our videos, first try (41 demos) | 0/30 | 2/90 | 11/90 | 5 | 0/90 |
+
+- **B does not sort reliably on the G1 yet.** Its 2 cubes more than A could be chance (+2.2 points, 95 % range 0 to +5.6).
+- **The movements taken from our videos do work on this robot:** replayed without GR00T, they sort 43 of 48 training layouts and 136 of 144 cubes, with no falls. This is a replay, not the trained brain.
+- **The gap is precision.** On 24 layouts it was trained on, B's second try gets 20 of 72 cubes. Small errors add up while it moves, and its demos show no second attempts.
+- C was not trained on the G1, so round 2 says nothing about videos against random plans.
+- All tries are tested on the same 30 scenes, and every try is reported. Settings are chosen on separate practice scenes.
 
 Report **percentage-point** changes for B−A and B−C, plus limitations (z template, monocular camera, small data, sim only).
 
