@@ -17,7 +17,7 @@ from real2sim import CFG, ROOT, TABLE_Z, bin_to_robot, matrix, to_robot
 
 G, P, L = CFG["grasp"], CFG["path"], CFG["limits"]
 HALF = G["object_width_m"] / 2
-SRC = {"human": ROOT / "data/extracted", "control": ROOT / "data/control_plans", "shifted": ROOT / "data/shifted_plans"}
+SRC = {"human": ROOT / "data/extracted", "control": ROOT / "data/control_plans", "shifted": ROOT / "data/shifted_plans", "wide": ROOT / "data/wide_plans"}
 CFG_HASH = hashlib.sha256((ROOT / "configs/retarget.yaml").read_bytes()).hexdigest()[:8]
 _arms = None
 

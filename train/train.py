@@ -160,7 +160,7 @@ def nvidia_script(base, data, out, cfg):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("brain", choices=["human", "control", "shifted"])
+    p.add_argument("brain", choices=["human", "control", "shifted", "wide"])
     p.add_argument("--out", type=Path, default=Path(os.environ.get("OUTPUT_DIR", ROOT / "outputs")))
     p.add_argument("--config", type=Path, default=ROOT / "configs/train.yaml")
     p.add_argument("--base", default=BASE)

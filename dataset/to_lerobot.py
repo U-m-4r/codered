@@ -3,6 +3,7 @@
   python dataset/to_lerobot.py                    -> data/lerobot/human (brain B)
   python dataset/to_lerobot.py human control      also C's set, with the same number of demos
   python dataset/to_lerobot.py shifted            brain B's second set: our layouts with the cubes moved a little (retarget/shifted_plans.py)
+  python dataset/to_lerobot.py wide               its third set: all of the second plus copies with the cubes moved further
 """
 import json
 import shutil
@@ -24,7 +25,8 @@ CAMERA = "ego_view"                                                    # GR00T N
 
 
 def successes(kind):
-    return sorted((r for f in (SRC / kind).glob("results*.json") for r in json.loads(f.read_text()) if r["success"]), key=lambda r: r["id"])
+    return sorted(({**r, "file": SRC / k / r["id"]} for k in (("shifted", "wide") if kind == "wide" else (kind,)) for f in (SRC / k).glob("results*.json")
+                   for r in json.loads(f.read_text()) if r["success"]), key=lambda r: r["id"])
 
 
 def build(kind, demos):
@@ -35,9 +37,9 @@ def build(kind, demos):
         (out / d).mkdir(parents=True)
     eps, start = [], 0
     for i, r in enumerate(demos):
-        z = np.load(SRC / kind / f"{r['id']}.npz")
+        z = np.load(f"{r['file']}.npz")
         n = len(z["state"])
-        cap = cv2.VideoCapture(str(SRC / kind / f"{r['id']}.mp4"))
+        cap = cv2.VideoCapture(f"{r['file']}.mp4")
         frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
         cap.release()
         if frames != n:
@@ -48,7 +50,7 @@ def build(kind, demos):
                       "timestamp": np.arange(n) / FPS, "annotation.human.task_description": np.zeros(n, int), "task_index": np.zeros(n, int),
                       "annotation.human.validity": np.ones(n, int), "episode_index": np.full(n, i), "index": np.arange(start, start + n),
                       "next.reward": np.r_[np.zeros(n - 1), 1.0], "next.done": np.r_[np.zeros(n - 1, bool), True]}).to_parquet(out / f"data/chunk-000/episode_{i:06d}.parquet")
-        shutil.copy(SRC / kind / f"{r['id']}.mp4", out / f"videos/chunk-000/{VIDEO}/episode_{i:06d}.mp4")
+        shutil.copy(f"{r['file']}.mp4", out / f"videos/chunk-000/{VIDEO}/episode_{i:06d}.mp4")
         eps.append(dict(episode_index=i, tasks=[TASK], length=n, source_id=r["id"], layout_id=r["layout"]))
         start += n
     feat = lambda parts: dict(dtype="float64", shape=[len(names(parts))], names=names(parts))

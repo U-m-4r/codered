@@ -5,14 +5,14 @@ Saves every attempt's result to data/sim_episodes/<kind>/results.json and only s
 The robot first walks to the table (NVIDIA's Agile policy); the recording starts when it has arrived.
 npz: state (T,43) measured joints, action (T,35) commands one frame ahead, both in GR00T N1.6's G1 layout and as if the body stood still
 (Workspace.as_planned); plus cube positions for checking only. --show adds a view from beside the table and keeps failed attempts too.
-Brain B's second set (--kind shifted): the still moments at the start and end are left out, and in every copy with an odd number the arms are
+Brain B's later sets (--kind shifted, --kind wide): the still moments at the start and end are left out, and in every copy with an odd number the arms are
 nudged off the plan while they travel (Shake). The recorded commands stay the plan's, so these demos show how to get back on course.
 Already recorded demos are skipped, so an interrupted run can simply be started again.
 """
 import argparse, json, time
 from isaaclab.app import add_launcher_args, launch_simulation
 p = argparse.ArgumentParser()
-p.add_argument("--kind", default="human", choices=["human", "control", "shifted"])
+p.add_argument("--kind", default="human", choices=["human", "control", "shifted", "wide"])
 p.add_argument("--part", default="0/1", help="i/n: record only every n-th demo, starting at i, to run n recorders side by side")
 p.add_argument("--ids", nargs="*")
 p.add_argument("--max_envs", type=int, default=4)
@@ -41,7 +41,7 @@ HZ, EVERY = PHYSICS_HZ, PHYSICS_HZ // FPS
 cfg = sim_utils.SimulationCfg(device=a.device, dt=1 / HZ, render_interval=EVERY)
 
 
-TRIM = a.kind == "shifted"
+TRIM = a.kind in ("shifted", "wide")
 START, END = (0.4, 0.65) if TRIM else (-1.0, 0.0)          # seconds of a plan left out at its start (0.5 s still) and end (0.7 s still)
 
 
@@ -85,7 +85,7 @@ def main():
                 ws.follow(q0, render=i == EVERY - 1)
         vids = [imageio.get_writer(OUT / f"{d['source_id']}.part.mp4", fps=FPS, codec="libx264", quality=None, pixelformat="yuv420p", output_params=["-crf", "16", "-g", "2", "-threads", "1", "-filter_threads", "1"]) for d in batch[:real]]
         ws.start(tr)
-        ws.shake = Shake([d["source_id"] for d in batch], tr) if a.kind == "shifted" else None
+        ws.shake = Shake([d["source_id"] for d in batch], tr) if a.kind in ("shifted", "wide") else None
         S, A, C, M = [], [], [], []                               # M: which frames belong to each demo; a plan may wait for its hand (Workspace.play)
         for f in range(int(1.6 * max(x.duration for x in tr) * FPS)):
             on = ws.playing()
