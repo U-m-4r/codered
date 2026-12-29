@@ -73,7 +73,7 @@ class Workspace:
         self.leg_ids = [self.robot.joint_names.index(j) for j in LEG_JOINTS]
         self.default = self.robot.data.default_joint_pos.torch.clone()
         self.policy = torch.jit.load(retrieve_file_path(AGILE), map_location=self.dev).eval()
-        self.warm = False
+        self.warm, self.shake = False, None
         self.steady, self.fix, self.keep = Steady(num_envs), np.ones(num_envs, bool), np.ones(num_envs, bool)
 
     def _pose(self, obj, xyz):
@@ -173,7 +173,7 @@ class Workspace:
             rate = np.where(self.fix, rate, 1.0)
             self.t = self.t + rate * POLICY_EVERY * self.dt
             self.q_plan = np.stack([x(t) for x, t in zip(self.plans, self.t)])
-        self.follow(self.q_plan, render)
+        self.follow(self.q_plan if self.shake is None else self.q_plan + self.shake(self.t), render)
 
     def playing(self):
         return self.t < self.ends

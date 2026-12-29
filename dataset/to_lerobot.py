@@ -2,6 +2,7 @@
 
   python dataset/to_lerobot.py                    -> data/lerobot/human (brain B)
   python dataset/to_lerobot.py human control      also C's set, with the same number of demos
+  python dataset/to_lerobot.py shifted            brain B's second set: our layouts with the cubes moved a little (retarget/shifted_plans.py)
 """
 import json
 import shutil
@@ -23,7 +24,7 @@ CAMERA = "ego_view"                                                    # GR00T N
 
 
 def successes(kind):
-    return [r for r in json.loads((SRC / kind / "results.json").read_text()) if r["success"]]
+    return sorted((r for f in (SRC / kind).glob("results*.json") for r in json.loads(f.read_text()) if r["success"]), key=lambda r: r["id"])
 
 
 def build(kind, demos):

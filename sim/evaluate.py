@@ -71,7 +71,7 @@ def main():
             for i in range(EVERY):
                 ws.follow(q0, render=i == EVERY - 1)
         ref = [Referee(s["bins"], c, E["done_after_s"]) for s, c in zip(batch, ws.cubes())]
-        vids = [imageio.get_writer(OUT / f"{s['id']}.mp4", fps=FPS, codec="libx264", quality=None, pixelformat="yuv420p", output_params=["-crf", "20"]) for s in batch]
+        vids = [imageio.get_writer(OUT / f"{s['id']}.mp4", fps=FPS, codec="libx264", quality=None, pixelformat="yuv420p", output_params=["-crf", "20", "-threads", "1", "-filter_threads", "1"]) for s in batch]
         now, plan, clipped = q0, None, np.zeros(COPIES)
         for f in range(int(LIMIT * FPS)):
             rgb = cam.data.output["rgb"]

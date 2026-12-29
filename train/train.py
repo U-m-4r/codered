@@ -2,6 +2,7 @@
 
   python train/train.py human        -> outputs/human      (brain B)
   python train/train.py control      -> outputs/control    (brain C)
+  python train/train.py shifted --config configs/train_shifted.yaml     (brain B, second try: more demos of the same clips)
 
 All settings come from configs/train.yaml and are the same for both. Run the same command again after an interruption: it
 continues from the last complete checkpoint, or does nothing if the run had finished.
@@ -47,7 +48,7 @@ def check_data(path):
     n = len([f for f in files if f.suffix == ".parquet"]), len([f for f in files if f.suffix == ".mp4"])
     if n != (len(eps), len(eps)):
         sys.exit(f"STOP: {len(eps)} demos listed but {n[0]} data files and {n[1]} videos found")
-    mine, first = ([(path.parent / k / "meta" / r).read_bytes() if (path.parent / k / "meta" / r).exists() else None for r in RANGES] for k in (path.name, "human"))
+    mine, first = ([(path.parent / k / "meta" / r).read_bytes() if (path.parent / k / "meta" / r).exists() else None for r in RANGES] for k in (path.name, "human" if path.name == "control" else path.name))
     if None in mine or mine != first:
         sys.exit("STOP: joint ranges are missing or not those of brain B. Run python train/ranges.py")
     h = hashlib.sha256()
@@ -159,7 +160,7 @@ def nvidia_script(base, data, out, cfg):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("brain", choices=["human", "control"])
+    p.add_argument("brain", choices=["human", "control", "shifted"])
     p.add_argument("--out", type=Path, default=Path(os.environ.get("OUTPUT_DIR", ROOT / "outputs")))
     p.add_argument("--config", type=Path, default=ROOT / "configs/train.yaml")
     p.add_argument("--base", default=BASE)
