@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 import cv2
 import numpy as np
+from calibrate_table import calibrate
 from common import all_clips, COLOURS, RAW, TRACKS
 from detect_cubes_bins import CubeTracker, find_bins, to_half
 from track_hands import HandTracker
@@ -21,7 +22,7 @@ def track(video):
     bins = find_bins(hsv[:9])
     cubes = {c: CubeTracker(c, bins[c]) for c in COLOURS}
     cube = {c: np.array([cubes[c].step(h) for h in hsv], float) for c in COLOURS}
-    ht = HandTracker()
+    ht = HandTracker(calibrate(video))
     hand = np.array([ht.step(f, i * 1000 / fps) for i, f in enumerate(frames)])
     ht.close()
     return frames, bins, cube, hand, fps, np.array(stamps)

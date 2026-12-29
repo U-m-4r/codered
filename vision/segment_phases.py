@@ -13,6 +13,7 @@ from common import COLOURS, CUBE, SCALE
 
 SKIN_SHARE = 0.15   # share of the area around the cube covered by the hand
 MOVED_PX = 4        # half-res px: the cube has left its start spot
+SAME_SIZE = 0.12     # a cube on its start spot looks as wide as at the start; a lifted one passing in front of it looks wider
 NEAR_PX = 50        # half-res px: hand is at the cube
 
 
@@ -79,12 +80,13 @@ def find_picks(z, cam, bins_xy, landed_in, hand_share):
         p0 = np.median(head[:, :2], 0)
         starts[c] = cam.to_table(p0 / SCALE, CUBE / 2)
         d = np.linalg.norm(t[:, :2] - p0, axis=1)
+        at_rest = (d <= MOVED_PX) & (np.abs(t[:, 3] / np.median(head[:, 3]) - 1) < SAME_SIZE)
         hit = np.where((t[:, 4] > 0) & (d > 20))[0]
         if not len(hit):
             continue
         e = int(hit[0])
         s = e
-        while s > 0 and not d[s] <= MOVED_PX:
+        while s > 0 and not at_rest[s]:
             s -= 1
         picks.append(dict(cube=c, s=s, e=e, p0=p0))
     picks.sort(key=lambda p: p["s"])

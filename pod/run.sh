@@ -1,5 +1,5 @@
 #!/bin/bash
-# The long run, in the background: train B, train C, compare the trainings, test A, B and C, write the report.
+# The long run, in the background: train B (our videos), test A and B, write the report.
 #   bash pod/run.sh                  then close the laptop if you like.   Progress:  bash pod/run.sh status
 #   bash pod/run.sh --terminate      also deletes this pod at the end, or if something fails. Results stay on the network volume.
 # Start it again after any interruption: finished parts are skipped.
@@ -15,8 +15,10 @@ case "${1:-}" in
   work)
     [ "${2:-}" = "--terminate" ] && trap 'echo "Deleting this pod in 60 s"; sleep 60; runpodctl remove pod $RUNPOD_POD_ID || runpodctl pod delete $RUNPOD_POD_ID' EXIT
     export PYTHONUTF8=1
-    for b in human control; do echo "=== train $b $(date)"; $PY -u train/train.py $b; done
-    echo "=== compare trainings $(date)"; $PY train/report.py
+    for b in human; do echo "=== train $b $(date)"; $PY -u train/train.py $b; done
+    for b in human; do echo "=== does $b use its camera?"; $PY tests/test_base_model.py --model outputs/$b/checkpoint-5000 --data data/lerobot/$b 2>&1 | grep -E "^\[base\]|STOP" || echo "WARNING: this check did not run"; done    # only informs; the robot test decides
+    $PY train/base_g1.py | grep "^\[base\]"
+    echo "=== training report $(date)"; $PY train/report.py
     echo "=== test $(date)"; $PY -u eval/run_all.py || $PY -u eval/run_all.py        # a second try continues where the first stopped
     $PY eval/report.py
     echo "=== ALL DONE $(date)"; exit 0;;

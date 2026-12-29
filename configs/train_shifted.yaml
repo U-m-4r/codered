@@ -1,0 +1,19 @@
+# Brain B, second try (data/lerobot/shifted). Same as train.yaml except for the number of steps: there are about ten times as many demos.
+embodiment_tag: UNITREE_G1   # NVIDIA's own G1 profile: 43 joint positions in; arms, hands, waist, hip height and walking command out, 30 moves ahead
+global_batch_size: 32
+max_steps: 10000
+save_steps: 2000          # full checkpoint, so a stopped pod loses at most this much
+keep_steps: [6000, 10000]  # 10000 is the one we report, fixed before any test
+learning_rate: 0.0001
+weight_decay: 0.00001
+warmup_ratio: 0.05
+tune_llm: false           # vision and the lower 12 language layers stay exactly NVIDIA's; N1.6 always trains the top 4 language layers
+tune_visual: false
+tune_projector: true
+tune_diffusion_model: true
+dataloader_num_workers: 4
+shard_size: 1024          # this and the next two: NVIDIA's defaults for how demos are mixed
+episode_sampling_rate: 0.1
+num_shards_per_epoch: 100000
+video_backend: decord
+seed: 42

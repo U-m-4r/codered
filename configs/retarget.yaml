@@ -1,29 +1,30 @@
 # Step 3: how table plans become robot waypoints. Used unchanged for brain B (videos) and brain C (random plans).
 robot:
-  name: gr1t2                  # Isaac Lab's GR1T2; replace when the organizers confirm their robot
-  base_height_m: 0.93          # pelvis height in Isaac Lab's GR1T2 table scene
-  table_top_m: 0.994           # measured from the packing table's USD
-  table_near_edge_m: 0.169     # distance from the robot's centre line to the table edge
-  shoulder_inward_deg: 11      # beyond this the upper arm presses on the torso (measured: sim/probe_shoulder.py)
-  home: {shoulder_pitch: 0.6, shoulder_roll: 1.5, elbow_pitch: -1.8}      # waiting pose, hand beside the workspace (left arm; roll is mirrored)
+  name: g1                     # Unitree G1, 29 joints + three-finger hands (Isaac Lab's G1_29DOF_CFG); walks with NVIDIA's Agile policy
+  base_height_m: 0.735         # pelvis height while it stands at the table (measured: sim/g1_walk.py)
+  table_top_m: 0.80            # chosen from the reach map: at NVIDIA's 0.70 the arms end 8 cm short of the bins
+  table_near_edge_m: 0.15      # distance from the pelvis to the table edge
+  shoulder_inward_deg: 11      # the upper arm stays out of the torso
+  home_grip: [0.16, 0.30, 0.17]   # waiting pose and walking pose: grip centre x, y (mirrored), height above the table, metres
 
 # table (x, y, height) cm -> robot frame metres (x forward, y left, z up).
 # The robot takes the demonstrator's place (facing the phone):  forward = table y,  left = table x.
 # Swapping these two axes also turns the left-handed table frame into a right-handed one.
 transform:
-  depth_scale: 0.63            # 1.0 would need ~0.80 m of reach; the GR1 arm reaches ~0.52 m at table height
-  width_scale: 0.85            # the arm cannot cross the body far enough for cubes opposite their bins at 1.0
-  forward_offset_m: 0.165      # robot x of table y = 0
+  depth_scale: 0.63            # the G1's arm is about half as long as a human's
+  width_scale: 0.85
+  forward_offset_m: 0.147      # robot x of table y = 0
   centre_x_cm: 30.0            # this table x is straight ahead of the robot
+  bins_closer_m: 0.035         # the bin row moves this much toward the robot (same for videos and random plans); cubes keep their places
 
 grasp:
   object_width_m: 0.055
   grip_height_m: 0.0275        # grip centre above the table = cube centre
-  squeeze_rad: 0.35            # fingers aim this far past first contact; the finger motors' 1.5 N m limit sets the real force
+  squeeze_rad: 0.35            # fingers aim this far past first contact; the finger motors' own torque limits set the real force
   pre_grasp_above_m: 0.10
   lift_height_m: 0.14          # cube underside while carried; median peak measured in our videos is 0.148
   release_height_m: 0.09       # cube underside at release; bin walls are 0.05
-  max_tilt_deg: 12             # hand may lean this far from the angle its grip was designed for
+  max_tilt_deg: 15             # hand may lean this far from the angle its grip was designed for
 
 path:
   carry_points: 8
@@ -32,7 +33,7 @@ path:
   min_segment_s: 0.5
   grip_time_s: 0.7
   halfway_m: 0.04              # extra point just above the cube, so the hand goes straight down and straight up
-  between_picks_rad_s: 1.2     # fastest joint speed when moving to and from the waiting pose
+  between_picks_rad_s: 0.8     # fastest joint speed when moving to and from the waiting pose
   postures_tried: 25
 
 limits:                        # a plan is accepted only if every waypoint satisfies these
@@ -45,6 +46,6 @@ limits:                        # a plan is accepted only if every waypoint satis
   joint_step_deg: 100          # no big arm flips between neighbouring waypoints
 
 random_plans:                  # brain C
-  seed: 20261212
+  seed: 20261228
   count: 100
-  min_cube_distance_cm: 11.0   # closest pair in our own layouts is about 11.5
+  min_cube_distance_cm: 10.0   # closest pair on our own layout cards is 10 (L04)

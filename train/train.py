@@ -1,12 +1,13 @@
-"""Step 6: fine-tune GR00T N1.5 on one of our two datasets, with NVIDIA's own training script.  Run in the GR00T environment.
+"""Step 6: fine-tune GR00T N1.6 on one of our two datasets, with NVIDIA's own training script.  Run in the GR00T environment.
 
   python train/train.py human        -> outputs/human      (brain B)
   python train/train.py control      -> outputs/control    (brain C)
+  python train/train.py shifted --config configs/train_shifted.yaml     (brain B, second try: more demos of the same clips)
 
 All settings come from configs/train.yaml and are the same for both. Run the same command again after an interruption: it
 continues from the last complete checkpoint, or does nothing if the run had finished.
-NVIDIA's script is not changed. Around it we add: checks on the data, a record of the run (run.json), and small checkpoints
-(a full one is about 16 GB, so only the newest keeps what is needed to continue).
+NVIDIA's script (gr00t/experiment/launch_finetune.py) is not changed. Around it we add: checks on the data, a record of the run
+(run.json), and small checkpoints (a full one is large, so only the newest keeps what is needed to continue).
 """
 import argparse
 import gc
@@ -14,23 +15,24 @@ import hashlib
 import json
 import os
 import platform
+import runpy
 import shutil
 import subprocess
 import sys
 import time
-from functools import partial
 from pathlib import Path
 
-from gr00t_env import BASE, GR00T, NO_FLASH, use_sdpa
+from gr00t_env import BASE, GR00T
 import torch
 import yaml
 from safetensors import safe_open
 from safetensors.torch import save_file
 from transformers import TrainerCallback
-import gr00t_finetune as nv
+import gr00t.experiment.experiment as nv
 
 ROOT = Path(__file__).resolve().parent.parent
 TEST_CLIPS = yaml.safe_load((ROOT / "configs/split.yaml").read_text(encoding="utf8"))["test_clips"]
+RANGES = ("stats.json", "relative_stats.json")               # joint ranges, see train/ranges.py
 TEST_LAYOUTS = {f.name[:3] for c in TEST_CLIPS for f in (ROOT / "data/extracted").glob(f"L*_clip_{c:02d}.json")}
 
 
@@ -42,10 +44,13 @@ def check_data(path):
     layouts = sorted({e["layout_id"] for e in eps})
     if bad := TEST_LAYOUTS & set(layouts) or {e["source_id"] for e in eps if e["source_id"][:3] in TEST_LAYOUTS}:
         sys.exit(f"STOP: test layouts in the training data: {bad}")
-    files = sorted(f for f in path.rglob("*") if f.is_file() and f.name != "stats.json")          # GR00T writes stats.json itself
+    files = sorted(f for f in path.rglob("*") if f.is_file() and f.name not in RANGES)
     n = len([f for f in files if f.suffix == ".parquet"]), len([f for f in files if f.suffix == ".mp4"])
     if n != (len(eps), len(eps)):
         sys.exit(f"STOP: {len(eps)} demos listed but {n[0]} data files and {n[1]} videos found")
+    mine, first = ([(path.parent / k / "meta" / r).read_bytes() if (path.parent / k / "meta" / r).exists() else None for r in RANGES] for k in (path.name, "human" if path.name == "control" else path.name))
+    if None in mine or mine != first:
+        sys.exit("STOP: joint ranges are missing or not those of brain B. Run python train/ranges.py")
     h = hashlib.sha256()
     for f in files:
         h.update(f.relative_to(path).as_posix().encode() + f.read_bytes())
@@ -59,7 +64,7 @@ def git(where):
 
 def saved(ck):
     """The last files written to a checkpoint are there, so the weights are complete."""
-    return all((ck / f).exists() for f in ("trainer_state.json", "experiment_cfg/metadata.json"))
+    return all((ck / f).exists() for f in ("trainer_state.json", "statistics.json", "wandb_config.json"))
 
 
 def can_continue(ck):
@@ -124,19 +129,38 @@ class Tidy(TrainerCallback):
             f.writelines(f"{r['step']},{r['loss']},{r['learning_rate']},{r.get('grad_norm', '')}\n" for r in state.log_history if "loss" in r)
 
 
-class Runner(nv.TrainRunner):
-    def __init__(self, model, out, keep, stop_after, **k):
-        super().__init__(model=use_sdpa(model), **k)
-        self.trainer.add_callback(Tidy(out, keep, stop_after))             # after NVIDIA's callback, which completes the checkpoint folder
+class Trainer(nv.Gr00tTrainer):
+    tidy = None                                                 # set in main()
 
-    def train(self):
-        self.trainer.train(resume_from_checkpoint=self.resume_from_checkpoint)          # without NVIDIA's extra full-size copy at the end
-        self.trainer.save_state()
+    def train(self, **k):
+        self.add_callback(self.tidy)                            # after NVIDIA's callback, which completes the checkpoint folder
+        return super().train(**k)
+
+    def save_model(self, output_dir=None, **k):
+        if output_dir is not None:                              # without NVIDIA's extra full-size copy at the end
+            super().save_model(output_dir, **k)
+
+
+def nvidia_script(base, data, out, cfg):
+    """Runs NVIDIA's own fine-tuning script; only what it has no option for is set on the way to the training itself."""
+    def ours(config):
+        config.data.video_backend = cfg["video_backend"]
+        config.data.seed = cfg["seed"]
+        config.data.multiprocessing_context = "spawn" if sys.platform == "win32" else "fork"
+        config.training.save_total_limit = 1000                 # i.e. never: Tidy decides what stays
+        train(config)
+    train, nv.run, nv.Gr00tTrainer = nv.run, ours, Trainer
+    yes_no = [f"--{'' if cfg[k] else 'no-'}{k.replace('_', '-')}" for k in ("tune_llm", "tune_visual", "tune_projector", "tune_diffusion_model")]
+    options = [x for k in ("global_batch_size", "max_steps", "save_steps", "learning_rate", "weight_decay", "warmup_ratio", "dataloader_num_workers",
+                           "shard_size", "episode_sampling_rate", "num_shards_per_epoch") for x in (f"--{k.replace('_', '-')}", str(cfg[k]))]
+    sys.argv = ["launch_finetune.py", "--base-model-path", str(base), "--dataset-path", data.as_posix(), "--output-dir", out.as_posix(), "--embodiment-tag", cfg["embodiment_tag"],
+                "--modality-config-path", str(ROOT / "train/g1_profile.py"), *yes_no, *options]
+    runpy.run_path(str(GR00T / "gr00t/experiment/launch_finetune.py"), run_name="__main__")
 
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("brain", choices=["human", "control"])
+    p.add_argument("brain", choices=["human", "control", "shifted", "wide"])
     p.add_argument("--out", type=Path, default=Path(os.environ.get("OUTPUT_DIR", ROOT / "outputs")))
     p.add_argument("--config", type=Path, default=ROOT / "configs/train.yaml")
     p.add_argument("--base", default=BASE)
@@ -149,9 +173,9 @@ def main():
     data = check_data(ROOT / "data/lerobot" / a.brain)
     print("[data]", data)
 
-    run = dict(brain=a.brain, data=data, settings={**cfg, "seed": 42}, base=Path(a.base).name, config_sha256=hashlib.sha256(a.config.read_bytes()).hexdigest(),
+    run = dict(brain=a.brain, data=data, settings=cfg, base=Path(a.base).name, config_sha256=hashlib.sha256(a.config.read_bytes()).hexdigest(),
                gr00t_commit=git(GR00T), our_commit=git(ROOT), torch=torch.__version__, python=platform.python_version(),
-               gpu=torch.cuda.get_device_name(0), attention="sdpa" if NO_FLASH else "flash", started=time.strftime("%Y-%m-%d %H:%M:%S"))
+               gpu=torch.cuda.get_device_name(0), attention="sdpa", started=time.strftime("%Y-%m-%d %H:%M:%S"))
     if (out / "run.json").exists():
         old = json.loads((out / "run.json").read_text())
         if changed := [k for k in ("data", "settings", "base", "gr00t_commit") if old[k] != run[k]]:
@@ -169,19 +193,10 @@ def main():
         print(f"[resume] removing {ck.name}: it cannot be continued from (cut off while saving)")
         shutil.rmtree(ck)
 
-    official = nv.TrainingArguments
-
-    def arguments(**k):
-        k["save_total_limit"] = None                            # Tidy decides what stays
-        if not k["dataloader_num_workers"]:
-            k["dataloader_prefetch_factor"] = None
-        return official(**k)
-    nv.TrainingArguments = arguments
-    nv.TrainRunner = partial(Runner, out=out, keep=keep, stop_after=a.stop_after)
-
+    Trainer.tidy = Tidy(out, keep, a.stop_after)
     t = time.time()
     if not complete():
-        nv.main(nv.ArgsConfig(dataset_path=[str(ROOT / "data/lerobot" / a.brain)], output_dir=out.as_posix(), base_model_path=a.base, resume=bool(steps(out)), **cfg))
+        nvidia_script(a.base, ROOT / "data/lerobot" / a.brain, out, cfg)          # continues from the newest checkpoint in the folder, if any
     run["hours"] = round(run.get("hours", 0) + (time.time() - t) / 3600, 2)
     if complete():
         tidy(out, keep, finished=True)

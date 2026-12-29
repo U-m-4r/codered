@@ -1,6 +1,6 @@
 """Arm kinematics for the simulated humanoid: forward kinematics and IK with joint limits, from the robot's own joint tree.
 
-configs/robot_<name>.json is dumped from the robot's USD file. Robot frame: origin on the floor under the pelvis,
+configs/robot_<name>.json is dumped from the robot's USD file. Robot frame: origin on the floor under the pelvis when it stands at the table,
 x forward, y left, z up, metres. This is the planning-time reach check; Isaac's controller executes the motion later.
 """
 import json
@@ -10,6 +10,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation as Rot
 
 ROOT = Path(__file__).resolve().parent.parent
+WAIST = ("waist_yaw_joint", "waist_pitch_joint")
 
 
 def T(p, q_wxyz):
@@ -39,7 +40,7 @@ class Robot:
         self.base[2, 3] = base_height
 
     @lru_cache(None)
-    def chain(self, link, root="base_link"):
+    def chain(self, link, root="pelvis"):
         out = []
         while link != root:
             j = self.by_child[link]
@@ -62,41 +63,46 @@ class Robot:
 
 
 class Hand:
-    """The real hand: six motors per hand, each fingertip joint mechanically linked to its knuckle.
-    Shapes and couplings come from the robot's own USD (configs/hand_<robot>.json)."""
+    """The G1's three-finger hand: index and middle finger side by side, thumb opposite, seven motors.
+    A grip uses four numbers: finger knuckle, finger tip, thumb knuckle, thumb tip (positive = closing). Shapes come from the robot's own USD."""
 
     def __init__(self, robot, side):
         d = json.loads((ROOT / f"configs/hand_{robot.name}.json").read_text())
-        self.r, self.S, self.link = robot, side[0].upper(), f"{side}_hand_pitch_link"
-        self.home, self.coupled = np.linalg.inv(robot.fk(self.link, {})), d["coupled"]
-        self.hulls = {k: np.array(v) for k, v in d["hulls"].items() if k == self.link or k.startswith(self.S + "_")}
+        self.r, self.side, self.link, self.s = robot, side, f"{side}_wrist_yaw_link", 1 if side == "left" else -1
+        self.home = np.linalg.inv(robot.fk(self.link, {}))
+        self.hulls = {k: np.array(v) for k, v in d["hulls"].items() if k.startswith(side)}
 
-    def joints(self, finger, yaw, pitch):
-        """All 11 finger joints from the three numbers a grip uses."""
-        q = {f"{self.S}_{f}_proximal_joint": finger for f in ("index", "middle", "ring", "pinky")}
-        q.update({f"{self.S}_thumb_proximal_yaw_joint": yaw, f"{self.S}_thumb_proximal_pitch_joint": pitch})
-        q.update({k: q[ref] * ratio for k, (ref, ratio) in self.coupled.items() if k.startswith(self.S + "_")})
-        return {k: round(float(v), 4) for k, v in q.items()}
+    def joints(self, g):
+        f0, f1, t1, t2 = g
+        q = {f"{f}_{i}": -v for f in ("index", "middle") for i, v in ((0, f0), (1, f1))}
+        q.update(thumb_0=0.0, thumb_1=t1, thumb_2=t2)
+        return {f"{self.side}_hand_{k}_joint": round(float(v) * self.s, 4) + 0.0 for k, v in q.items()}
 
-    def points(self, q):
+    def points(self, q, only=""):
         out = []
         for l, v in self.hulls.items():
-            m = np.eye(4) if l == self.link else self.home @ self.r.fk(l, q)
-            out.append((m[:3, :3] @ v.T).T + m[:3, 3])
+            if only in l:
+                m = np.eye(4) if l == self.link else self.home @ self.r.fk(l, q)
+                out.append((m[:3, :3] @ v.T).T + m[:3, 3])
         return np.vstack(out)
 
 
 class Arm:
-    """IK for one arm. The waist and legs stay still (the standing controller owns them).
+    """IK for one arm plus the waist's turn and lean; the walking policy owns the legs. The waist is used only as far as the arm needs it.
     The grip is given in the hand link's frame: its centre, its axis (fingers to thumb) and which way is down."""
 
-    def __init__(self, robot, side, grip_centre, grip_axis, grip_down, hand_points=None, floor=None, inward_deg=None):
-        self.r, self.side, self.link = robot, side, f"{side}_hand_pitch_link"
+    def __init__(self, robot, side, grip_centre, grip_axis, grip_down, hand_points=None, floor=None, inward_deg=None, waist=((-0.001, 0.001), (0.0, 0.26))):
+        self.r, self.side, self.link = robot, side, f"{side}_wrist_yaw_link"
         chain = robot.chain(self.link)
-        self.names = [j["name"] for j in chain if j["moves"] and j["name"].startswith(side)]
+        self.names = [j["name"] for j in chain if j["moves"] and (j["name"].startswith(side) or j["name"] in WAIST)]
         lim = np.array([robot.joints[n]["lim"] for n in self.names])
         m = np.radians(3)                                     # stay off the hard limits
         self.lo, self.hi = lim[:, 0] + m, lim[:, 1] - m
+        self.w = np.array([0.02] * len(self.names))           # pull toward the previous posture; the waist is pulled to upright
+        for n, (lo, hi) in zip(WAIST, waist):
+            i = self.names.index(n)
+            self.lo[i], self.hi[i], self.w[i] = lo, hi, 0.25
+        self.upright = np.array([n in WAIST for n in self.names])
         if inward_deg is not None:                            # the torso is in the way of the upper arm
             i = self.names.index(f"{side}_shoulder_roll_joint")
             if side == "left":
@@ -106,7 +112,8 @@ class Arm:
         self.c, self.n, self.d = np.append(grip_centre, 1.0), np.asarray(grip_axis), np.asarray(grip_down)
         self.hand = None if hand_points is None else np.c_[hand_points, np.ones(len(hand_points))]
         self.floor = floor                                    # no part of the hand may go below this height
-        self.rest = np.array([-np.pi / 2 if "elbow" in n else 0.0 for n in self.names])
+        s = 1 if side == "left" else -1
+        self.rest = np.array([{"shoulder_roll": 0.2 * s, "elbow": 0.3, "wrist_roll": -1.4 * s}.get(n.split("_", 1)[1][:-6], 0.0) for n in self.names])
         self.pre, self.K, acc = [], [], robot.base.copy()     # constant part before each joint; joint axis as a cross-product matrix
         for j in chain:
             acc = acc @ j["A"]
@@ -152,13 +159,13 @@ class Arm:
         -> joints, position error (m), tilt (deg), grip-axis slope (deg)."""
         from scipy.optimize import least_squares
         ct, floor = np.cos(np.radians(max_tilt_deg)), self.floor if floor is None else floor
-        ref = self.rest if start is None else start
+        ref = np.where(self.upright, 0.0, self.rest if start is None else start)
 
         def many(V):
             m = self.links(V)
             p, n, d = (m @ self.c)[:, :3], m[:, :3, :3] @ self.n, m[:, :3, :3] @ self.d
             out = [(p - target) * 100, n[:, 2:3] * 4, (4 * n[:, 0] * n[:, 1] if align else 0 * p[:, 0])[:, None],
-                   np.maximum(0, ct + d[:, 2:3]) * 12, (V - ref) * 0.02]
+                   np.maximum(0, ct + d[:, 2:3]) * 12, (V - ref) * self.w]
             if self.hand is not None:
                 h = np.swapaxes(m[:, :3] @ self.hand.T, 1, 2)
                 out += [np.maximum(0, floor - h[:, :, 2].min(1))[:, None] * 100] + [self._inside(h, o)[:, None] * 100 for o in obstacles]

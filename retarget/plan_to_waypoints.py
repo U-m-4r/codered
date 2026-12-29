@@ -13,11 +13,11 @@ import sys
 from multiprocessing import Pool
 import numpy as np
 from arm import Arm, Hand, Robot
-from real2sim import CFG, ROOT, TABLE_Z, matrix, to_robot
+from real2sim import CFG, ROOT, TABLE_Z, bin_to_robot, matrix, to_robot
 
 G, P, L = CFG["grasp"], CFG["path"], CFG["limits"]
 HALF = G["object_width_m"] / 2
-SRC = {"human": ROOT / "data/extracted", "control": ROOT / "data/control_plans"}
+SRC = {"human": ROOT / "data/extracted", "control": ROOT / "data/control_plans", "shifted": ROOT / "data/shifted_plans", "wide": ROOT / "data/wide_plans"}
 CFG_HASH = hashlib.sha256((ROOT / "configs/retarget.yaml").read_bytes()).hexdigest()[:8]
 _arms = None
 
@@ -30,11 +30,16 @@ def arms(grips=None):
         grips = grips or json.loads((ROOT / f"configs/grips_{r.name}.json").read_text())
         for s, g in grips.items():
             h, sq = Hand(r, s), G["squeeze_rad"]
-            opened, touch = h.joints(g["f_open"], g["yaw"], g["p_open"]), h.joints(g["f_touch"], g["yaw"], g["p_touch"])
+            opened, touch = h.joints(g["open"]), h.joints(g["touch"])
             shape = np.vstack([h.points(opened), h.points(touch)])                 # must be clear open and closed
             _arms[s] = Arm(r, s, g["centre"], g["axis"], g["down"], shape, TABLE_Z, CFG["robot"]["shoulder_inward_deg"])
-            _arms[s].home = np.array([CFG["robot"]["home"].get(n.split("_", 1)[1][:-6], 0.0) * (-1 if s == "right" and "roll" in n else 1) for n in _arms[s].names])
-            _arms[s].grip_joints = dict(open=opened, closed=h.joints(g["f_touch"] - sq, g["yaw"], g["p_touch"] + sq))
+            _arms[s].grip_joints = dict(open=opened, closed=h.joints(np.array(g["touch"]) + [sq, 0, sq, 0]))
+            x, y, z = CFG["robot"]["home_grip"]
+            lo, hi = _arms[s].lo.copy(), _arms[s].hi.copy()
+            _arms[s].lo[_arms[s].upright], _arms[s].hi[_arms[s].upright] = -1e-3, 1e-3                       # waiting pose: waist upright
+            _arms[s].home = _arms[s].ik(np.array([x, y if s == "left" else -y, TABLE_Z + z]), G["max_tilt_deg"], align=True)[0].round(4)
+            _arms[s].home[_arms[s].upright] = 0.0
+            _arms[s].lo, _arms[s].hi = lo, hi
     return _arms
 
 
@@ -58,7 +63,7 @@ def waypoints(plan):
     grip_z, out, t = TABLE_Z + G["grip_height_m"], [], 0.0
     lift, drop = grip_z + G["lift_height_m"], grip_z + G["release_height_m"]
     for k in plan["picks"]:
-        cube, bin_ = to_robot(*plan["initial_cubes"][k["cube"]]), to_robot(*plan["bins"][k["goal_bin"]])
+        cube, bin_ = to_robot(*plan["initial_cubes"][k["cube"]]), bin_to_robot(*plan["bins"][k["goal_bin"]])
         arm, ph = choose_arm(bin_, cube), {n: b - a for n, (a, b) in k["phases_s"].items()}
         c = carry(k["path_xyh_cm"], cube, bin_)
         at = lambda xy, z: [float(xy[0]), float(xy[1]), float(z)]
@@ -109,7 +114,7 @@ def solve_pick(ws, boxes):
     a = arms()[ws[0]["arm"]]
     g = next(i for i, w in enumerate(ws) if w["name"] == "grasp")
     rng = np.random.default_rng(0)
-    starts = [a.rest] + [np.clip(a.rest + rng.normal(0, 0.9, len(a.names)), a.lo, a.hi) for _ in range(P["postures_tried"])]
+    starts = [a.rest, a.home] + [np.clip(a.rest + rng.normal(0, 0.7, len(a.names)) * ~a.upright, a.lo, a.hi) for _ in range(P["postures_tried"])]
 
     def solve(w, start, prev):
         near = w["name"] in ("grasp", "close", "descend", "raise")
@@ -151,7 +156,7 @@ def route(a, p, q, boxes):
         return [q]
     rng, best = np.random.default_rng(1), None
     for _ in range(300):
-        v = np.clip((p + q) / 2 + rng.normal(0, 0.45, len(p)), a.lo, a.hi)
+        v = np.clip((p + q) / 2 + rng.normal(0, 0.35, len(p)) * ~a.upright, a.lo, a.hi)
         cost = np.abs(v - p).max() + np.abs(q - v).max()
         if (best is None or cost < best[0]) and path_clear(a, p, v, boxes) and path_clear(a, v, q, boxes):
             best = cost, v
@@ -203,9 +208,9 @@ def convert(job):
     kind, f = job
     plan = json.loads(f.read_text())
     out = dict(source_id=plan["clip_id"], source_plan=f.name, kind=kind, layout_id=plan["layout_id"], split=plan["split"],
-               retarget_config=CFG_HASH, robot=CFG["robot"]["name"], frame="robot: x forward, y left, z up, metres, origin on the floor under the pelvis",
+               retarget_config=CFG_HASH, robot=CFG["robot"]["name"], frame="robot: x forward, y left, z up, metres, origin on the floor under the pelvis at the table",
                table_to_robot=matrix(), cubes={c: to_robot(*v, G["object_width_m"] / 2).round(4).tolist() for c, v in plan["initial_cubes"].items()},
-               bins={c: to_robot(*v).round(4).tolist() for c, v in plan["bins"].items()})
+               bins={c: bin_to_robot(*v).round(4).tolist() for c, v in plan["bins"].items()})
     if plan["split"] == "train":
         if not plan["qa"]["accepted"]:
             raise ValueError(f"{f.name} did not pass the vision checks")
@@ -223,7 +228,7 @@ def convert(job):
 if __name__ == "__main__":
     for kind in sys.argv[1:] or ["human", "control"]:
         files = [f for f in sorted(SRC[kind].glob("*.json"))]
-        with Pool(8) as pool:
+        with Pool(10) as pool:
             res = pool.map(convert, [(kind, f) for f in files], chunksize=2)
         tr = [r for r in res if r[1] == "train"]
         print(f"{kind}: {sum(r[2]['accepted'] for r in tr)} of {len(tr)} plans fully reachable, {len(res) - len(tr)} test layouts (positions only)")

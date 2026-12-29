@@ -1,6 +1,6 @@
 """Test every brain unattended: starts GR00T with one brain, lets the simulator score it, stops it, next brain.  Any Python.
 
-  python eval/run_all.py                       A, B and C on the 30 test scenes, then on the same 30 with changed looks
+  python eval/run_all.py                       A and B on the 30 test scenes (C: --brains control), then on the same 30 with changed looks
   python eval/run_all.py --brains human --scenes tuning
 Results -> outputs/eval/<brain>/<scenes>/. Run again after an interruption: finished scenes are kept. Then: python eval/report.py
 """
@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 WIN = sys.platform == "win32"
 NEAR = ROOT.parent                                          # GR00T and Isaac Sim are expected next to this repo, on the laptop and on the pod
-GROOT_HOME = Path(os.environ.get("GR00T_HOME", NEAR / "gr00t" if WIN else NEAR))
+GROOT_HOME = Path(os.environ.get("GR00T_HOME", NEAR / "gr00t16" if WIN else NEAR))
 GROOT_PY = os.environ.get("GR00T_PYTHON", str(GROOT_HOME / ("env_gr00t/Scripts/python.exe" if WIN else "env_gr00t/bin/python")))
 ISAAC_PY = os.environ.get("ISAAC_PYTHON", str(NEAR / "env_isaacsim/bin/python"))      # Windows uses sim/run.ps1 and ISAAC_HOME instead
 
@@ -38,7 +38,7 @@ def wait_ready(server, log, limit=900):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--brains", nargs="+", default=["base", "human", "control"])
+    p.add_argument("--brains", nargs="+", default=["base", "human"])
     p.add_argument("--scenes", nargs="+", default=["test", "changed"], choices=["test", "changed", "tuning"])
     p.add_argument("--out", type=Path, default=ROOT / "outputs/eval")
     p.add_argument("--model", help="use this checkpoint instead of the one in configs/eval.yaml (trial runs)")

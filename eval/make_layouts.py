@@ -1,6 +1,6 @@
 """The fixed test scenes -> data/eval_layouts.json.  Laptop environment; run once, before any training result exists.
 
-test    30 scenes: 4 from our held-out clips (layouts 11 and 12) + 26 new random ones. Used once per brain, for the score.
+test    30 scenes: 12 from our held-out clips (layouts 49 to 60) + 18 new random ones. Used once per brain, for the score.
 tuning   6 scenes: for choosing settings. Never reported.
 A random scene is refused if it looks like any training scene of B or C (same bin order and every cube within 8 cm), or if the
 arm could not sort it even with perfect knowledge. The scripted solutions go to tests/out/eval_plans, only to check in the simulator
@@ -20,7 +20,7 @@ import plan_to_waypoints as P
 import random_plans as R
 from real2sim import to_robot
 
-SEED, N_RANDOM, N_TUNING, NEAR_CM, TRIED = 20261213, 26, 6, 8.0, 80
+SEED, N_RANDOM, N_TUNING, NEAR_CM, TRIED = 20261229, 18, 6, 8.0, 80
 COL = R.COL
 OUT = ROOT / "tests/out/eval_plans"
 

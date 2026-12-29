@@ -1,17 +1,19 @@
 # One file for both brains. B (our videos) and C (random plans) must never get different numbers.
-data_config: fourier_gr1_arms_only
-embodiment_tag: gr1
-batch_size: 32
+embodiment_tag: UNITREE_G1   # NVIDIA's own G1 profile: 43 joint positions in; arms, hands, waist, hip height and walking command out, 30 moves ahead
+global_batch_size: 32
 max_steps: 5000
 save_steps: 1000          # full checkpoint, so a stopped pod loses at most this much
-keep_steps: [3000, 5000]  # weights kept for testing (5.4 GB each); 5000 is the one we report, fixed before any test
+keep_steps: [3000, 5000]  # weights kept for testing (6.6 GB each); 5000 is the one we report, fixed before any test
 learning_rate: 0.0001
 weight_decay: 0.00001
 warmup_ratio: 0.05
-tune_llm: false           # frozen: 1.65 of the 2.72 billion numbers stay exactly NVIDIA's
+tune_llm: false           # vision and the lower 12 language layers stay exactly NVIDIA's; N1.6 always trains the top 4 language layers
 tune_visual: false
 tune_projector: true
 tune_diffusion_model: true
-dataloader_num_workers: 8
+dataloader_num_workers: 4
+shard_size: 1024          # this and the next two: NVIDIA's defaults for how demos are mixed
+episode_sampling_rate: 0.1
+num_shards_per_epoch: 100000
 video_backend: decord
-report_to: tensorboard
+seed: 42

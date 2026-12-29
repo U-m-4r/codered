@@ -1,43 +1,48 @@
-"""Arm motions for the grip tournament: each shortlisted grip picks cubes at two places and drops them in a bin.
-Writes tests/out/grip_trials.json for sim/grip_tournament.py."""
+"""Which grip works best on whole tasks? Plans the same video layouts with several shortlisted grips -> tests/out/grip_plans/<grip>__<layout>.json,
+which sim/replay.py then acts out. Prints how many layouts each grip can reach."""
 import json
+import shutil
 from multiprocessing import Pool
 import numpy as np
-from arm import Hand, ROOT
-from pick_grips import H, TILT, _r, make, targets
-from real2sim import TABLE_Z
-SQUEEZE = 0.35
+import plan_to_waypoints as P
+from real2sim import ROOT
+
+OUT = ROOT / "tests/out/grip_plans"
+mirror = lambda g: dict(g, centre=[g["centre"][0], -g["centre"][1], 0.0], axis=[g["axis"][0], -g["axis"][1], 0.0], down=[g["down"][0], -g["down"][1], 0.0])
 
 
-def plan(job):
-    side, g, (c, b), k = job
-    a, rng, h = make(side, g), np.random.default_rng(0), Hand(_r, side)
-    Z = lambda p, z: np.r_[p[:2], TABLE_Z + H + z]
-    best = None
-    for s0 in [a.rest] + [np.clip(a.rest + rng.normal(0, 0.9, 7), a.lo, a.hi) for _ in range(15)]:
-        q, e, t, sl = a.ik(Z(c, 0), TILT, s0, align=True, floor=TABLE_Z + 0.004, only_start=True)
-        if e > 0.004 or sl > 8 or a.lowest(q) < TABLE_Z + 0.002: continue
-        q0, e0, *_ = a.ik(Z(c, 0.10), TILT, q, align=True, floor=TABLE_Z + 0.058, only_start=True)
-        seq, last, err, step = [], q, e0, np.abs(q0 - q).max()
-        for tgt in (Z(c, 0.14), Z((c + b) / 2, 0.14), Z(b, 0.14), Z(b, 0.08)):
-            last2, e2, *_ = a.ik(tgt, TILT, last, floor=TABLE_Z + 0.055, only_start=True)
-            err, step, last = max(err, e2), max(step, np.abs(last2 - last).max()), last2
-            seq.append(last2)
-        if best is None or err * 100 + step < best[0]: best = (err * 100 + step, q0, q, seq, err)
-    if best is None or best[4] > 0.008: return None
-    _, q0, q, (lift, mid, over, low), _ = best
-    steps = [("pre_grasp", 1.5, q0, "open"), ("grasp", 1.2, q, "open"), ("close", 0.7, q, "closed"), ("lift", 1.2, lift, "closed"), ("carry", 1.0, mid, "closed"),
-             ("carry", 1.0, over, "closed"), ("lower", 0.7, low, "closed"), ("release", 0.6, low, "open"), ("retreat", 0.7, over, "open")]
-    t, w = 0, []
-    for n, dt, qq, hh in steps:
-        t += dt; w.append(dict(pick=1, cube="red", arm=side, name=n, t=t, hand=hh, joints=dict(zip(a.names, qq.round(4).tolist()))))
-    grips = {side: dict(open=h.joints(g["f_open"], g["yaw"], g["p_open"]), closed=h.joints(g["f_touch"] - SQUEEZE, g["yaw"], g["p_touch"] + SQUEEZE))}
-    return dict(side=side, grip=k, cube=[*c[:2].round(4).tolist(), TABLE_Z + H], bin=[*b[:2].round(4).tolist(), TABLE_Z], waypoints=w, grips=grips)
+def shortlist(n=8):
+    keep = []
+    for g in json.loads((ROOT / "tests/out/grips.json").read_text())["left"]:
+        v = np.r_[np.array(g["touch"]) / 2, g["hand_tilt"] / 20]
+        if all(np.abs(v - np.r_[np.array(k["touch"]) / 2, k["hand_tilt"] / 20]).max() > 0.2 for k in keep) and sum(k["hand_tilt"] == g["hand_tilt"] for k in keep) < 3:
+            keep.append(g)
+        if len(keep) == n:
+            break
+    return keep
+
+
+def one(job):
+    i, g, f = job
+    P.arms(dict(left=g, right=mirror(g)))
+    plan = json.loads(f.read_text())
+    w = P.waypoints(plan)
+    cubes = {c: P.to_robot(*v, P.HALF).round(4).tolist() for c, v in plan["initial_cubes"].items()}
+    bad = P.check(w, cubes)
+    d = dict(source_id=f"g{i}__{plan['layout_id']}", waypoints=w, cubes=cubes, bins={c: P.bin_to_robot(*v).round(4).tolist() for c, v in plan["bins"].items()}, qa=dict(accepted=not bad, problems=bad),
+             hand_joints={s: a.grip_joints for s, a in P.arms().items()}, home_joints={n: round(float(v), 4) for a in P.arms().values() for n, v in zip(a.names, a.home)})
+    (OUT / f"{d['source_id']}.json").write_text(json.dumps(d))
+    return i, plan["layout_id"], bad
 
 
 if __name__ == "__main__":
-    G, T = json.loads((ROOT / "tests/out/grip_shortlist.json").read_text()), targets()
-    jobs = [(s, g, T[s][j], k) for s in ("left", "right") for k, g in enumerate(G[s]) if g["reach"] >= 0.75 for j in (0, 5, 9)]
-    with Pool(8) as p: r = [x for x in p.map(plan, jobs, chunksize=1) if x]
-    (ROOT / "tests/out/grip_trials.json").write_text(json.dumps(r))
-    print(len(jobs), "jobs", len(r), "planned; grips", {s: len({x["grip"] for x in r if x["side"] == s}) for s in ("left", "right")})
+    shutil.rmtree(OUT, ignore_errors=True)
+    OUT.mkdir(parents=True)
+    G = shortlist()
+    (ROOT / "tests/out/grip_shortlist.json").write_text(json.dumps(G, indent=1))
+    F = [f for f in sorted((ROOT / "data/extracted").glob("L*.json")) if json.loads(f.read_text())["split"] == "train"][::8]
+    with Pool(8) as p:
+        r = p.map(one, [(i, g, f) for f in F for i, g in enumerate(G)], chunksize=1)
+    for i, g in enumerate(G):
+        mine = [x for x in r if x[0] == i]
+        print(i, {k: g[k] for k in ("hand_tilt", "centre", "open", "touch", "length_mm")}, f"reachable {sum(not x[2] for x in mine)}/{len(mine)}", [x[2][0] for x in mine if x[2]][:2])

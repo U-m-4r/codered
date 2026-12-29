@@ -5,10 +5,10 @@
 set -euo pipefail
 W=/workspace
 REPO=$W/codered
-GROOT_COMMIT=4af2b622892f7dcb5aae5a3fb70bcb02dc217b96          # tag n1.5-release
+GROOT_COMMIT=5dc80c4afd726b34faad1d8f7e007a13b34e4c88          # tag n1.6.1-release
 LAB_TAG=v3.0.0
 LAB_COMMIT=e3f7d9ff1f5d7f8280de3ece9000b7117f66bcf4
-MODEL_REV=869830fc749c35f34771aa5209f923ac57e4564e
+MODEL_REV=d0814e7ecb19202e7c8468b46098b0b7ef3a6d61
 say() { echo; echo "=== $* ($(date +%H:%M:%S))"; }
 stop() { echo; echo "STOP: $*"; exit 1; }
 have() { [ "$(cat "$1" 2>/dev/null)" = "$2" ]; }                # a part is finished only if its marker holds the version we want
@@ -31,7 +31,7 @@ mountpoint -q $W || stop "/workspace is not a separate disk. Without the network
 say "2/6 System packages"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq --no-install-recommends git curl ca-certificates tmux build-essential libglib2.0-0 libgl1 libglu1-mesa libegl1 libgomp1 libvulkan1 vulkan-tools \
+apt-get install -y -qq --no-install-recommends git git-lfs curl ca-certificates tmux build-essential libglib2.0-0 libgl1 libglu1-mesa libegl1 libgomp1 libvulkan1 vulkan-tools \
   libx11-6 libxext6 libxrender1 libxt6 libsm6 libice6 libxrandr2 libxi6 libxcursor1 libxinerama1 > /dev/null
 # Camera pictures need the NVIDIA Vulkan driver inside the pod.
 sees_nvidia() { local v; v=$(vulkaninfo --summary 2>/dev/null || true); [[ "$v" == *NVIDIA* ]]; }
@@ -60,20 +60,22 @@ checkout() {                                                    # folder, url, w
 
 say "4/6 GR00T (about 5 GB of packages)"
 checkout $W/Isaac-GR00T https://github.com/NVIDIA/Isaac-GR00T.git $GROOT_COMMIT $GROOT_COMMIT
+git -C $W/Isaac-GR00T lfs install --local > /dev/null
+git -C $W/Isaac-GR00T lfs pull --include "demo_data/gr1.PickNPlace/*"          # NVIDIA's demos, used by tests/test_base_model.py
 LOCK=$(sha256sum < $REPO/pod/gr00t.lock.txt | cut -c1-16)
 if ! have $W/env_gr00t/ready "$LOCK"; then
   $UV venv -q --clear --python 3.10 $W/env_gr00t
-  $UV pip install -q --python $W/env_gr00t/bin/python --no-deps -r $REPO/pod/gr00t.lock.txt --extra-index-url https://download.pytorch.org/whl/cu124 --index-strategy unsafe-best-match
+  $UV pip install -q --python $W/env_gr00t/bin/python --no-deps -r $REPO/pod/gr00t.lock.txt --extra-index-url https://download.pytorch.org/whl/cu128 --index-strategy unsafe-best-match
   $UV pip install -q --python $W/env_gr00t/bin/python --no-deps -e $W/Isaac-GR00T
-  (cd $REPO && $W/env_gr00t/bin/python -c "import sys; sys.path.insert(0, 'train'); import gr00t_env, torch, decord, gr00t_finetune; assert torch.cuda.is_available(); print('GR00T code loads, torch', torch.__version__)")
+  (cd $REPO && $W/env_gr00t/bin/python -c "import sys; sys.path.insert(0, 'train'); import gr00t_env, torch, decord, gr00t.experiment.experiment; assert torch.cuda.is_available(); print('GR00T code loads, torch', torch.__version__)")
   echo "$LOCK" > $W/env_gr00t/ready
 fi
 
-say "5/6 GR00T N1.5 model (5.4 GB)"
-MODEL=$W/checkpoints/GR00T-N1.5-3B
+say "5/6 GR00T N1.6 model (6.6 GB)"
+MODEL=$W/checkpoints/GR00T-N1.6-3B
 if ! have $MODEL/ready $MODEL_REV; then
-  $W/env_gr00t/bin/huggingface-cli download nvidia/GR00T-N1.5-3B --revision $MODEL_REV --local-dir $MODEL > /dev/null
-  [ "$(cat $MODEL/*.safetensors | wc -c)" = 5448460016 ] || stop "the model download is incomplete, run setup.sh again"
+  $W/env_gr00t/bin/huggingface-cli download nvidia/GR00T-N1.6-3B --revision $MODEL_REV --local-dir $MODEL > /dev/null
+  [ "$(cat $MODEL/*.safetensors | wc -c)" = 6573374552 ] || stop "the model download is incomplete, run setup.sh again"
   echo $MODEL_REV > $MODEL/ready
 fi
 
@@ -92,5 +94,5 @@ if ! have $W/env_isaacsim/ready "$LOCK"; then
 fi
 
 say "Done. Used in /workspace: $(du -sh --exclude=lost+found $W 2>/dev/null | cut -f1)"
-[ -f $REPO/data/lerobot/human/meta/info.json ] && [ -f $REPO/data/lerobot/control/meta/info.json ] || echo "Still missing: the demos. Run pod\\copy.ps1 upload on the laptop."
+[ -f $REPO/data/lerobot/human/meta/stats.json ] || echo "Still missing: the demos. Run pod\\copy.ps1 upload on the laptop."
 echo "Next: bash $REPO/pod/check.sh"

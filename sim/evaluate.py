@@ -1,6 +1,7 @@
 """Step 7: a GR00T brain controls the robot live and is scored.  Isaac environment; started by eval/run_all.py.
 
-Each scene: picture + joint angles -> GR00T -> the next 16 arm and hand positions -> repeat, until all cubes are sorted or time is up.
+Each scene: the robot walks to the table (NVIDIA's Agile policy), then picture + joint angles -> GR00T -> the next arm, hand and waist positions
+-> repeat, until all cubes are sorted or time is up. Agile keeps the robot balanced the whole time.
 Writes <out>/episodes.json and one robot's-eye video per scene. Finished groups of scenes are skipped when started again.
 """
 import argparse, io, json, sys, time
@@ -23,7 +24,7 @@ import imageio.v2 as imageio
 import numpy as np
 import yaml
 import isaaclab.sim as sim_utils
-from layout import COLOURS, GR1_FPS, JOINTS, ROOT, from_gr1, home_arm, to_gr1
+from layout import COLOURS, FPS, PHYSICS_HZ, ROOT, Trajectory, arrivals, from_action, load, to_state
 sys.path.insert(0, str(ROOT / "eval"))
 from scoring import Referee
 
@@ -34,9 +35,8 @@ OUT = Path(a.out)
 OUT.mkdir(parents=True, exist_ok=True)
 log = OUT / "episodes.json"
 results = {r["id"]: r for r in json.loads(log.read_text())} if log.exists() else {}
-HZ, EVERY = 120, 120 // GR1_FPS
+HZ, EVERY = PHYSICS_HZ, PHYSICS_HZ // FPS
 cfg = sim_utils.SimulationCfg(device=a.device, dt=1 / HZ, render_interval=EVERY)
-OPEN = json.loads(next((ROOT / "data/waypoints/human").glob("*.json")).read_text())["hand_joints"]
 
 
 def ask(link, **q):
@@ -56,9 +56,7 @@ def main():
     ws = Workspace(sim_utils.SimulationContext(cfg), COPIES, CameraSceneCfg)
     cam, t0 = ws.scene["ego"], time.time()
     lim = ws.robot.data.soft_joint_pos_limits.torch[0, ws.ids].cpu().numpy()
-    start = {**home_arm("left"), **home_arm("right"), **OPEN["left"]["open"], **OPEN["right"]["open"]}
-    q0 = np.tile([start[j] for j in JOINTS], (COPIES, 1))
-    root0 = ws.robot.data.root_pos_w.torch[:, 2].cpu().numpy()
+    q0 = np.tile(Trajectory(load("human")[0])(0), (COPIES, 1))         # waiting pose, the same in every plan
     print(f"[evaluate] robot base {'fixed in place' if ws.robot.is_fixed_base else 'free to fall'}", flush=True)
     for k in range(0, len(scenes), COPIES):
         batch = scenes[k:k + COPIES]
@@ -67,32 +65,33 @@ def main():
             continue
         full = batch + [batch[-1]] * (COPIES - real)
         looks = change_look(ws, [s["seed"] for s in full]) if a.scenes == "changed" else [None] * COPIES
-        ws.reset(full, q0)
-        for _ in range(8):                                     # cubes and renderer settle
+        ws.reset(full, q0, arrivals([s["id"] for s in full]))
+        ws.walk_in(q0)
+        for _ in range(4):                                     # the renderer catches up
             for i in range(EVERY):
-                ws.step(q0, render=i == EVERY - 1)
+                ws.follow(q0, render=i == EVERY - 1)
         ref = [Referee(s["bins"], c, E["done_after_s"]) for s, c in zip(batch, ws.cubes())]
-        vids = [imageio.get_writer(OUT / f"{s['id']}.mp4", fps=GR1_FPS, codec="libx264", quality=None, pixelformat="yuv420p", output_params=["-crf", "20"]) for s in batch]
+        vids = [imageio.get_writer(OUT / f"{s['id']}.mp4", fps=FPS, codec="libx264", quality=None, pixelformat="yuv420p", output_params=["-crf", "20", "-threads", "1", "-filter_threads", "1"]) for s in batch]
         now, plan, clipped = q0, None, np.zeros(COPIES)
-        for f in range(int(LIMIT * GR1_FPS)):
+        for f in range(int(LIMIT * FPS)):
             rgb = cam.data.output["rgb"]
             rgb = (rgb.torch if hasattr(rgb, "torch") else rgb)[..., :3].to(torch.uint8).cpu().numpy()
             for i in range(real):
                 if not ref[i].over:
                     vids[i].append_data(rgb[i])
             if f % PLAN == 0:
-                plan = ask(link, image=rgb, joints=to_gr1(ws.joints()).astype(np.float32), instruction=E["instruction"], seed=batch[0]["seed"] * 10000 + f)
-                if plan.shape != (COPIES, 16, 26) or not np.isfinite(plan).all():
+                plan = ask(link, image=rgb, joints=to_state(ws.legs_now(), ws.as_planned()).astype(np.float32), instruction=E["instruction"], seed=batch[0]["seed"] * 10000 + f)
+                if plan.shape != (COPIES, 30, 35) or not np.isfinite(plan).all():
                     raise RuntimeError(f"bad plan from GR00T {plan.shape}")
-            want = from_gr1(plan[:, f % PLAN])
+            want = from_action(plan[:, f % PLAN])
             goal = np.clip(want, lim[:, 0], lim[:, 1])
             clipped += (np.abs(goal - want) > 1e-3).any(1)
             for i in range(EVERY):
-                ws.step(now + (goal - now) * (i + 1) / EVERY, render=i == EVERY - 1)
+                ws.follow(now + (goal - now) * (i + 1) / EVERY, render=i == EVERY - 1)
             now, xyz = goal, ws.cubes()
-            up = ws.robot.data.root_pos_w.torch[:, 2].cpu().numpy() > root0 - 0.25
+            up = ws.pose()[:, 2] > 0.55
             for i in range(real):
-                ref[i].see((f + 1) / GR1_FPS, xyz[i], bool(up[i]))
+                ref[i].see((f + 1) / FPS, xyz[i], bool(up[i]))
             if all(r.over for r in ref):
                 break
         for i, s in enumerate(batch):
