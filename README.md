@@ -3,55 +3,59 @@
 **Code Red 2026 · Track 4 · Problem Statement 2 · Sponsor: XP Robotics**
 Stack: NVIDIA Isaac Sim · Isaac Lab · GR00T N1.6 (round 1: N1.5)
 
-We film humans sorting colored cubes into bins, extract the task structure from those videos with computer vision,
-turn it into physically valid robot trajectories in Isaac Sim, fine-tune NVIDIA's pretrained GR00T humanoid policy
-on that data, and **prove** that the human videos are what made the robot better.
+We film people sorting colored cubes into bins with a phone, extract the task from those videos with computer vision,
+turn it into physically valid robot movements in Isaac Sim, and fine-tune NVIDIA's pretrained GR00T model on the recordings.
+The robot is a **Unitree G1 that walks to the table, keeps its balance and sorts**. Everything here runs in simulation.
+
+**The idea:** the video tells the robot *what* to do (which cube, which bin, in what order). The simulator works out *how* this robot's own arms can do it.
 
 > 📄 Full documents: [Problem statement explained](docs/Track4_PS2_Explained.pdf) · [MVP implementation plan](docs/Track4_PS2_MVP_Implementation_Plan.pdf)
 
 ---
 
 ## Contents
-1. [Status](#1-status)
+1. [What we built](#1-what-we-built)
 2. [Quick start (laptop)](#2-quick-start-laptop)
 3. [What runs where](#3-what-runs-where)
 4. [Pipeline overview](#4-pipeline-overview)
 5. [Repository layout](#5-repository-layout)
 6. [Stage-by-stage implementation](#6-stage-by-stage-implementation)
-7. [Evaluation and proof](#7-evaluation-and-proof)
-8. [Rules we must follow](#8-rules-we-must-follow)
-9. [Scoring](#9-scoring)
-10. [Team split and timeline](#10-team-split-and-timeline)
-11. [GPU pod (RunPod) setup](#11-gpu-pod-runpod-setup)
-12. [Risks and fallbacks](#12-risks-and-fallbacks)
-13. [Open questions for organizers](#13-open-questions-for-organizers)
+7. [Evaluation](#7-evaluation)
+8. [From GR00T N1.5 to N1.6](#8-from-gr00t-n15-to-n16)
+9. [The robot in a warehouse](#9-the-robot-in-a-warehouse)
+10. [Value, business model and scalability](#10-value-business-model-and-scalability)
+11. [Rules we follow](#11-rules-we-follow)
+12. [Team](#12-team)
+13. [GPU pod (RunPod) setup](#13-gpu-pod-runpod-setup)
+14. [Risks and next steps](#14-risks-and-next-steps)
 
 ---
 
-## 1. Status
+## 1. What we built
 
-| Milestone | Date | State |
-|---|---|---|
-| Problem statement analysed, MVP plan written | Dec 10 | ✅ done (`docs/`) |
-| Repo skeleton + laptop environment | Dec 10 | ✅ done |
-| Demo recording: 54 clips, 12 layouts (2 clips rejected, see `data/extracted/rejections.csv`) | Dec 12 | ✅ done |
-| Vision pipeline → 52 plan files (48 train, 4 test) | Dec 12 | ✅ done |
-| Retargeting → waypoints: 46 of 48 human plans, 99 of 100 random control plans accepted | Dec 13 | ✅ done |
-| Isaac Sim physics check: all 3 cubes sorted in 44/46 human and 97/99 control replays | Dec 13 | ✅ done |
-| Camera recording in Isaac Sim: 44/46 human and 49/50 control demos sorted all 3 cubes | Dec 13 | ✅ done (on the laptop) |
-| GR00T datasets: 44 human + 44 control demos, about 20 min each | Dec 13 | ✅ done (GR00T N1.5 loads both) |
-| Training scripts ([train/](train/README.md)), tried on the laptop with a cut-down GR00T | Dec 13 | ✅ done |
-| Test scripts ([eval/](eval/README.md)): 30 unseen scenes, known-good movements score 30/30 | Dec 13 | ✅ done |
-| Pod scripts ([pod/](pod/README.md)): setup, trial, full run, copy back | Dec 13 | ✅ done (used for the first full run) |
-| GR00T fine-tune: B and C, 5,000 steps each, 1.3 h each on an A40 | Dec 13 | ✅ done ([training report](results/round1_2026-12-13/training_report.json)) |
-| First evaluation of A, B and C: 180 test runs | Dec 13 | ✅ done ([results](results/round1_2026-12-13/report.md)) |
-| **Round 2:** 60 new clips, one per layout (L01 to L48 train, L49 to L60 test only) | Dec 28 | ✅ done, all 60 tracked |
-| Robot changed from the fixed GR1 to a **Unitree G1 that walks to the table and balances while it sorts** | Dec 28 | ✅ done |
-| Physics check on the G1, walking in first: 43/48 video layouts fully sorted, 136/144 cubes, no falls | Dec 28 | ✅ done |
-| Camera recording, dataset (41 demos), 30 new test scenes (12 from our test clips, 18 random) for the G1 | Dec 28 | ✅ done |
-| First try on the G1: B trained 5,000 steps, A and B tested on the rented GPU | Dec 28 | ✅ done: B 2/90 cubes, no full sort ([results](results/g1_first_try_2026-12-28/README.md)) |
-| Second try: 418 demos from the same 48 training clips, cubes moved up to about 2.5 cm, 10,000 steps | Dec 29 | ✅ done: B 13/90 cubes, no full sort ([results](results/g1_second_try_2026-12-29/README.md)) |
-| Third try: 758 demos, some with cubes moved further, 5,000 more steps | Dec 29 | ✅ done: B 10/90 cubes, 1/30 full sorts, level with the second try ([results](results/g1_third_try_2026-12-29/README.md)) |
+### What the robot sorts
+- **Core task, three cubes:** red, green and blue, each into the bin of its color. This is what GR00T is trained and tested on.
+- **Extension, four cubes:** with a fourth, yellow cube the G1 sorts **all 4 of 4 cubes**, using both hands, the way a person does it in our own video.
+  This is a movement planned from that one video and replayed in real physics. GR00T has not been trained on four cubes.
+
+### How the Unitree G1 works
+1. **Walks in.** The robot starts a short way from the table. NVIDIA's Agile policy (it comes with Isaac Lab, we did not train it) moves the legs, walks it to the table and keeps it balanced. The robot stands freely and can fall.
+2. **Looks.** GR00T gets the picture of the robot's head camera, the robot's own joint positions and one written instruction. It never gets the positions of the cubes.
+3. **Plans a short piece.** GR00T answers with the next moves of the waist, both arms and the three-finger hands.
+4. **Acts and looks again.** The robot carries out these moves, then takes a new picture, until the cubes are sorted or the time is up.
+5. **Stays steady.** Two small helpers correct the arms for the sway of the body and step the robot back to its place if it drifts.
+
+### Where to find each deliverable
+
+| Asked for in PS-2 | Where |
+|---|---|
+| Video-to-robot pipeline, camera and table transforms | [vision/](vision), [retarget/](retarget), `configs/camera_table.yaml`, `configs/retarget.yaml` |
+| Which video each training demo comes from | [data/provenance.csv](data/provenance.csv) for the first G1 set; demos of the later sets carry the name of their clip |
+| Data checks | [data/qa_report.md](data/qa_report.md) |
+| Adapted model: training log and settings | `loss.csv` and `run.json` in each folder of [results/](results) (the model files are too large for git) |
+| Autonomous test runs, falls, drops, times | [eval/](eval/README.md), raw scores in [results/](results) |
+| Before/after comparison and ablation | [results/](results), explained in [section 7](#7-evaluation) |
+| Exact versions | [configs/versions.yaml](configs/versions.yaml) |
 
 ---
 
@@ -93,7 +97,7 @@ Things to know:
 - The table layout is scaled to **63 % front to back and 85 % side to side** to fit the robot's reach.
 - The grip (`configs/grips_g1.json`) was picked from about 17,000 computed ones: 8 finalists were tried in the simulator. The right hand mirrors the left.
 - Lift height is **estimated from the cube's apparent size** (a few cm accuracy), so it is no longer a pure guess.
-- Table coordinates are left-handed; `retarget/real2sim.py` converts them..
+- Table coordinates are left-handed; `retarget/real2sim.py` converts them.
 
 ### Run steps 4 and 5
 Needs Isaac Sim + Isaac Lab. Nothing depends on a drive letter: put `isaacsim` (and `gr00t16`) in the same folder as this repo, or set `ISAAC_HOME` (and `GR00T_HOME`) to where they are. Exact versions: [configs/versions.yaml](configs/versions.yaml).
@@ -106,9 +110,9 @@ python dataset\provenance.py                 # laptop env: which video did each 
 python dataset\qa_checks.py                  # laptop env: is the data sound? -> data/qa_report.md
 python tests\test_dataset_loads.py           # GR00T env: does GR00T read them?
 ```
-- Each recording run took about 9 minutes on an RTX 4050 laptop (6 GB) with other apps closed. Finished demos are skipped if you restart.
+- Recording runs on an RTX 4050 laptop (6 GB) with other apps closed. Finished demos are skipped if you restart.
 - Only demos with all 3 cubes in the right bins are kept. Per-demo physics results: `data/waypoints/sim_check_*.json`.
-- Every demo has its own layout (round 1: 10 layouts for B).
+- The 60 clips have one layout each: 48 for training, 12 for testing only.
 - Test layout L50 was filmed with red and green swapped compared with its card. We use what the video shows.
 - The cube's weight (80 g) and friction are assumed, not measured.
 
@@ -145,10 +149,10 @@ Task plans: cube→bin goals, pick order, end-effector path (table coords)
 Isaac Sim robot trajectories (IK + grasp), validated, rejections logged
    │  sim/  dataset/ record → GR00T LeRobot format · QA · provenance
    ▼
-GR00T fine-tune:  Policy B (human-derived)  vs  Policy C (matched control)
+GR00T fine-tune:  Policy B (our videos)  ·  Policy C (random plans, round 1)
    │  train/
    ▼
-Closed-loop evaluation of A (base) / B / C on identical held-out seeds
+Closed-loop evaluation of A (untrained) / B / C on the same held-out scenes
       eval/          metrics · percentage-point changes · videos · report
 ```
 
@@ -192,8 +196,8 @@ codered/
 - 3 identical-size cubes (red/green/blue, e.g. 5 cm) and 3 bins or colored receiving zones.
 - Phone on a tripod, third-person, ~45–60° down, 1080p30, even light, plain table.
 - Per clip: hands out of frame ~1 s → sort all 3 cubes one at a time → hands out ~1 s.
-- Vary layouts; log `clip_id, layout_id, pick order, notes`. **Hold out 2 layouts for testing only.**
-- MVP: 10–15 clips over ~5 layouts. Full: 30–60 clips over 10+ layouts.
+- Vary layouts; log `clip_id, layout_id, pick order, notes`. **Hold out some layouts for testing only.**
+- Final set: 60 clips, one layout each. The 12 test layouts are never used for training.
 
 ### Stage 2 — Vision extraction (`vision/`)
 | Step | Method |
@@ -225,15 +229,17 @@ Also save an annotated debug video per clip (boxes, hand points, phase labels).
 - `real2sim.py`: normalize table coords to [0,1], map to the robot's reachable workspace: `p_sim = R · (s * p_norm) + t` (stored in `configs/retarget.yaml`).
 - `plan_to_waypoints.py`, per pick in human order: pre-grasp (10 cm above, hand down) → grasp (descend, close) → lift (template height) → transfer (human x/y path shape, resampled) → release (open, retreat).
 
-### Stage 4 — Simulation (`sim/`, GPU pod)
-- Use the **organizer-supplied environment** if provided; otherwise start from Isaac Lab's humanoid tabletop pick-place example (e.g. GR1T2) + 3 cubes + 3 bins/zones. Check NVIDIA's IsaacLabEvalTasks-style GR00T reference for reusable plumbing.
-- `generate_episodes.py`: reset scene **to each clip's layout** → small randomization (±1–2 cm, lighting, textures) → IK (differential / Pink IK) + scripted hand → record head-camera RGB, joint state, actions sent, task text, `clip_id / episode_id / seed`.
-- Generator may use privileged sim state (it's supervision generation); **the policy never does.**
-- `validate.py`: accept only if all 3 cubes in correct bins, no fall, no cube off workspace, joint limits OK, finite values. Rejections → `rejections.csv` with reason (`IK_unreachable`, `grasp_slip`, `cube_dropped`, `robot_fell`, `timeout`).
-- **Control dataset (Policy C):** same generator, same episode count and randomization, but random layouts, random pick order, straight-line paths — no human information.
+### Stage 4 — Simulation (`sim/`)
+- `scene.py`: the G1, a table, three cubes and three bins in Isaac Lab, laid out like each clip.
+- `replay.py`: physics only. Does the robot really sort the cubes with this plan?
+- `record.py`: the robot walks in and acts out the plan in front of its own camera. Saves pictures, joint positions, commands and the task text.
+- Later sets also move the cubes a little and nudge the arms on the way, so one clip gives several demos.
+- The recorder may use the simulator's knowledge, because it makes the training data; **the model never does.**
+- Only runs with every cube in the right bin and no fall are kept. The result of every attempt is saved.
+- **Control data (Policy C, round 1):** same recorder, but random layouts and random order, without any human video.
 
 ### Stage 5 — Dataset, QA, provenance (`dataset/`)
-- `to_lerobot.py`: HDF5 → GR00T LeRobot format (parquet + mp4 + `meta/modality.json`), embodiment tag per the pinned release. Two equal-size datasets: `human/`, `control/`.
+- `to_lerobot.py`: recordings → GR00T LeRobot format (parquet + mp4 + `meta/modality.json`), embodiment tag per the pinned release. Round 1 had two equal-size datasets, `human/` and `control/`; the G1 sets come from our videos only.
 - `qa_checks.py` → [`data/qa_report.md`](data/qa_report.md): even timestamps · observation/action alignment · matching lengths and shapes · no missing numbers · no repeated demos · no test layout or test scene in the training data. Exit code 1 if anything is wrong; `tests/test_qa_checks.py` proves that damaged demos are noticed.
 - `provenance.py` → [`data/provenance.csv`](data/provenance.csv): follows every filmed clip and random plan from video to training demo, with a fingerprint of each file and the reason for every rejection. It stops if a training demo is not exactly the recording it claims to be.
 
@@ -243,148 +249,116 @@ Also save an annotated debug video per clip (boxes, hand points, phase labels).
 - NVIDIA's own G1 profile (`unitree_g1`) is used unchanged: head camera, 43 joint positions in; arms, hands, waist, hip height and walking command out, 30 moves ahead. The last two are constant in our demos.
 - NVIDIA's model file has no joint ranges for this profile, so they come from our demos (`train/ranges.py`) and are the same for A and B. Brain A is NVIDIA's weights plus these ranges (`train/base_g1.py`).
 - The N1.6 weights are licensed by NVIDIA for non-commercial use.
-- Batch 32, 5,000 steps, checkpoint every 1,000, fixed seed (`configs/train.yaml`).
-- `train.py human` → **B**, `train.py control` → **C**: identical settings, only the dataset differs.
+- Batch size, steps and seed are fixed in `configs/train*.yaml` before any test.
+- `train.py human` → **B**, `train.py control` → **C** (round 1): identical settings, only the dataset differs.
 - Keep loss curves + a base-vs-adapted weight-diff report (proves real adaptation).
-- End scripts with `runpodctl stop pod $RUNPOD_POD_ID`.
 
 ---
 
-## 7. Evaluation and proof
+## 7. Evaluation
 
-- `eval/run_all.py`: GR00T inference server ↔ Isaac Sim client. Inputs: head-camera RGB + proprioception + instruction only. Execute action chunks; record every rollout to mp4.
-- Policies: **A** base · **B** human-adapted · **C** matched control — **same seeds** for all.
-- 30 held-out scenes per policy, then the same 30 with changed light, table and cube shades.
-- Round 2: the G1 can fall, and falls are counted. In round 1 the base was fixed.
-- Metrics per episode: correct cubes (0–3) · full success · fell · drops · retries · completion time.
+- `eval/run_all.py` connects GR00T to Isaac Sim. GR00T gets the head camera, joint positions and the instruction only, and every run is saved as a video.
+- **Policies:** **A** is NVIDIA's model without our training, **B** is trained on our videos, **C** is trained on random plans without any human video. All get the same scenes and seeds.
+- **Test:** 30 scenes that were never used for training, then the same 30 with changed light, table and cube shades.
+- **Measured per run:** correct cubes, full success, falls, drops, retries and time.
+- Every try is kept, also the weak ones. Settings are chosen on separate practice scenes, never on the test scenes.
 
-### Round 1 results (Dec 13, GR00T N1.5)
+**What we learned**
+- **Training on our videos changes what the robot does.** The untrained model sorts nothing and falls. The trained one mostly stays on its feet, picks up cubes and puts some of them into the right bins.
+- **It is not reliable yet.** Sorting a whole scene is still rare. Precision is the gap: small errors add up while the robot moves, and it seldom tries again after a missed grab, because its demos show only clean runs.
+- **The movements taken from our videos work well on this robot** when they are replayed without GR00T.
+- **We do not claim that human videos beat random plans.** Policy C was trained in round 1 only, on the earlier GR1 robot, and it did better than B there. This comparison has not been repeated on the G1.
 
-30 unseen scenes, 90 cubes, same scenes and seeds for all three:
-
-| Policy | Full sorts | Correct cubes | Cubes lifted | Drops | Wrong bin | Mean time of full sorts |
-|---|---|---|---|---|---|---|
-| A — base, untrained on this task | 0/30 | 0/90 | 0/90 | 0 | 0 | - |
-| B — trained on our videos | 5/30 | 32/90 | 59/90 | 10 | 5 | 36.4 s |
-| C — trained on random plans | 11/30 | 48/90 | 72/90 | 7 | 9 | 34.1 s |
-
-Same 30 scenes with changed light, table and cube shades:
-
-| Policy | Full sorts | Correct cubes | Cubes lifted | Drops | Wrong bin | Mean time of full sorts |
-|---|---|---|---|---|---|---|
-| A — base, untrained on this task | 0/30 | 0/90 | 4/90 | 4 | 0 | - |
-| B — trained on our videos | 1/30 | 28/90 | 53/90 | 10 | 8 | 24.1 s |
-| C — trained on random plans | 12/30 | 55/90 | 79/90 | 8 | 9 | 37.4 s |
-
-**Corrected on Dec 28.** The tables above missed five cubes that lay tilted in the right bin, because the height limit was a little too low. We changed the rule after seeing the scores, so here are both counts, for every brain ([details](results/round1_2026-12-13/rescored.md)):
-
-| Policy | Full sorts, old → new | Correct cubes, old → new | Changed looks: full sorts | Changed looks: cubes |
-|---|---|---|---|---|
-| A — base | 0 → 0 of 30 | 0 → 0 of 90 | 0 → 0 | 0 → 0 |
-| B — our videos | 5 → **6** of 30 | 32 → **35** of 90 | 1 → **2** | 28 → **29** |
-| C — random plans | 11 → **12** of 30 | 48 → **49** of 90 | 12 → 12 | 55 → 55 |
-
-What it means (corrected count):
-- **Training works.** B places 38.9 points more cubes than A (95 % range +25.6 to +52.2).
-- **We cannot yet say our videos beat random plans.** C did better than B: 15.6 points more cubes in the normal scenes (range -2.2 to +33.3, so this could be chance) and 28.9 more with changed looks (+11.1 to +46.7, a clear gap).
-- **Where B loses cubes:** it lifts 59 of 90 but gets only 35 into the right bin, so carrying and releasing is its biggest gap ([failure analysis](results/round1_2026-12-13/failures.md)).
-- **A possible reason, not proven:** both have 44 demos, but B's cover only 10 layouts and C's cover 44.
-- Falls are left out: the base is fixed, so the robot cannot fall.
-
-![How far each cube got](results/round1_2026-12-13/failures_steps.png)
-
-Full report, raw scores per scene and loss curves: [results/round1_2026-12-13](results/round1_2026-12-13/).
-
-### Round 2 results on the Unitree G1 (Dec 28, GR00T N1.6)
-
-Harder than round 1: the robot walks to the table, stands freely and can fall. 30 unseen scenes, 90 cubes, same scenes and seeds for A and B:
-
-| Policy | Full sorts | Correct cubes | Cubes lifted | Falls | Changed looks: cubes |
-|---|---|---|---|---|---|
-| A — base, untrained on this task | 0/30 | 0/90 | 15/90 | 30 | 0/90 |
-| B — trained on our videos, first try (41 demos) | 0/30 | 2/90 | 11/90 | 5 | 0/90 |
-| B — second try (418 demos) | 0/30 | **13/90** | 23/90 | 4 | 11/90, one full sort |
-| B — third try (758 demos) | 1/30 | 10/90 | 31/90 | 4 | **14/90** |
-
-- **Training on our videos helps.** B's second try places 14.4 points more cubes than A (95 % range +6.7 to +22.2) and 12.2 more than its first try (+3.3 to +21.1).
-- **B does not sort reliably on the G1 yet.** The best try fully sorted 1 of 30 scenes, and the third try is level with the second (24 of 180 cubes each over both tests).
-- **The movements taken from our videos do work on this robot:** replayed without GR00T, they sort 43 of 48 training layouts and 136 of 144 cubes, with no falls. This is a replay, not the trained brain.
-- **The gap is precision.** On 24 layouts it was trained on, B's second try gets 20 of 72 cubes. Small errors add up while it moves, and its demos show no second attempts.
-- C was not trained on the G1, so round 2 says nothing about videos against random plans.
-- All tries are tested on the same 30 scenes, and every try is reported. Settings are chosen on separate practice scenes.
-
-Report **percentage-point** changes for B−A and B−C, plus limitations (z template, monocular camera, small data, sim only).
+All measured results, with raw scores per scene, ranges and loss curves, are in [results/](results):
+[G1 third try, with all tries side by side](results/g1_third_try_2026-12-29/README.md) · [second try](results/g1_second_try_2026-12-29/README.md) · [first try](results/g1_first_try_2026-12-28/README.md) · [round 1 with the ablation](results/round1_2026-12-13).
 
 ---
 
-## 8. Rules we must follow
-1. **Valid conversion only** — no relabeling human wrist motion as robot joint actions.
-2. **Pinned stack** — exact Isaac Sim / Isaac Lab / GR00T revisions + organizer locomotion controller, recorded in `configs/versions.yaml`.
-3. **No privileged state** — evaluated policy sees approved cameras + proprioception only; sim state is for scoring.
-4. **Data hygiene** — monotonic timestamps, aligned obs/actions, consistent dims, finite values, no train/test scene overlap, rejected trajectories reported with reasons.
-5. **Repo hygiene** — repo is public: never commit API keys / HF / RunPod tokens. Videos, datasets, checkpoints stay out of git.
+## 8. From GR00T N1.5 to N1.6
+
+Round 1 used GR00T N1.5 on a Fourier GR1 that was fixed in place. For the final we moved to GR00T N1.6 and the Unitree G1.
+
+| | Round 1 | Final |
+|---|---|---|
+| Model | GR00T N1.5 | GR00T N1.6 (3B, release `n1.6.1`) |
+| Robot | Fourier GR1, fixed in place | Unitree G1, walks in and balances |
+| Robot profile | NVIDIA's `gr1` | NVIDIA's `unitree_g1`, which the N1.5 release does not have |
+
+**How it helped**
+- **A ready-made G1 profile.** N1.6 knows the G1's body, so the camera, joints, arms, hands and waist connect without a profile of our own.
+- **A more realistic robot.** With the G1 we could leave the fixed base and let the robot walk to the table and balance.
+- **The rest of the pipeline stayed.** Filming, tracking and task plans are the same. Only the arm-movement step and the robot settings were redone, which shows that the method can move to a new robot.
+
+The scores of the two rounds cannot be compared directly: model, robot and difficulty all changed at once. So we do not claim that N1.6 alone sorts better.
 
 ---
 
-## 9. Scoring
+## 9. The robot in a warehouse
 
-| Criterion | Points |
+To show where this could be used, we built a dispatch station in Isaac Sim: a hall with racks, a marked walkway, a steel bench and one lane per color.
+The cubes stand for parcels.
+
+1. The G1 starts at the far end of the walkway and walks to the bench.
+2. It picks up each parcel and puts it into the bin of its lane.
+3. The same station also runs the four-cube task from [section 1](#1-what-we-built).
+
+The robot, cubes, bins and physics are the same as in the training scene. The warehouse runs are **replays of movements planned from our videos**, in real physics.
+The trained GR00T model has not been tested in the warehouse yet, and nothing has run on a real robot. The warehouse code and films are not in this repository yet.
+
+**Possible uses:** sorting parcels and returns, sorting parts in a factory, waste and recycling lines.
+
+---
+
+## 10. Value, business model and scalability
+
+- **The problem:** teaching a humanoid usually needs a person who drives the robot by hand, which is slow and expensive.
+- **Our advantage:** a phone and printed markers are enough to record. Every movement is checked in physics, and every training demo can be traced back to its video.
+- **For whom:** humanoid makers, robotics startups and labs, warehouse and factory automation teams.
+- **Business model:** Skill-as-a-Service for companies: a price per trained skill, subscriptions for new skills and retraining, dataset licensing and integration work.
+- **First customers:** pilots with a few robotics partners, then paid skills, then partnerships with robot makers.
+- **Scalability:** one filmed clip becomes many recordings by moving the cubes in simulation, and many simulations run side by side in the cloud. A new task needs new clips and tracking. A new robot needs a new arm-movement step.
+- **Before selling:** trials on a real robot, and a model with a commercial license (GR00T N1.6 is for non-commercial use only).
+
+---
+
+## 11. Rules we follow
+1. **Valid conversion only:** human wrist motion is never relabeled as robot joint actions.
+2. **Pinned stack:** exact Isaac Sim, Isaac Lab and GR00T versions in `configs/versions.yaml`.
+3. **No privileged state for the model:** GR00T sees the camera, its own joints and the instruction. The two balance helpers use the body's exact position from the simulator, never cube positions (see [section 2](#2-quick-start-laptop)).
+4. **Data hygiene:** even timestamps, aligned observations and actions, no missing values, no test scene in the training data, rejected movements listed with reasons.
+5. **Repo hygiene:** no keys or tokens. Videos, datasets and model files stay out of git.
+
+---
+
+## 12. Team
+
+**Team HoneyPot**
+
+| Member | Owns |
 |---|---|
-| Human video pipeline (traceable extraction 10, valid supervision 10, data QA 5) | 25 |
-| Post-training evidence (actual adaptation 10, fair comparison + ablation 10) | 20 |
-| Autonomous sorting (30 × full-success fraction over 30 episodes) | 30 |
-| Robustness (10 × success in changed-appearance scenes, 5 × non-fall fraction) | 15 |
-| Reproducibility + explanation (runnable artifacts 5, analysis + limitations 5) | 10 |
-
-~55 points don't depend on success rate → traceability, fair ablation and honest reporting matter as much as the demo.
+| Ahmed Umar (lead) | Robot motion: arm movements, grip, physics |
+| Swapnil Biswas | AI training: data, GR00T, GPU runs |
+| Faiz Mohammed Saleem | Vision and data: filming, tracking, phases |
+| Shifa Ali | Simulation: Isaac Sim, recordings, tests |
 
 ---
 
-## 10. Team split and timeline
-
-| Role | Owns |
-|---|---|
-| **A — Vision** | recording, calibration, detection, hands, phases, clip JSONs, debug videos |
-| **B — Sim / Retarget** | scene, real2sim, waypoints, IK, episode generation, validation |
-| **C — Training** | pod + setup, GR00T install, LeRobot conversion, fine-tunes B and C |
-| **D — Eval / Docs** | QA, provenance, rollout/metrics/report scripts, README |
-
-**Day 1 (Dec 10, laptops, $0):** record clips; vision → JSONs; retarget code tested on JSONs; QA/provenance/metrics on fake data; late: rent pod, install Isaac Sim / Isaac Lab / GR00T in `/workspace`.
-**Day 2 (Dec 11, pod ~6–10 h):** generate + validate episodes → convert + QA → fine-tune B, C → evaluate A/B/C on 10 seeds → report → back up → stop pod.
-**Dec 12–27 (laptops):** record full 30–60 demos, polish scripts.
-**Dec 28 (hackathon):** scale data, 5k–10k steps, full evaluation + ablation, final report.
-
----
-
-## 11. GPU pod (RunPod) setup
+## 13. GPU pod (RunPod) setup
 - **GPU:** A40 / A6000 (48 GB) for GR00T training; `pod/check.sh` prints the memory N1.6 really uses. For N1.5, NVIDIA says an RTX 4090 (24 GB) runs out of memory unless the main action model is left untrained. A 4090 is fine for Isaac Sim.
 - **Steps and scripts:** [pod/README.md](pod/README.md). Image: a RunPod PyTorch one with Ubuntu 22.04 or 24.04; `pod/setup.sh` installs the rest.
 - **Storage:** only `/workspace` (network volume, ~100 GB) survives a stop. Container disk ~50 GB.
   Put code, venv, `HF_HOME=/workspace/hf_cache`, Isaac Sim caches, datasets, checkpoints, logs, videos in `/workspace`.
-- **Backups:** code → this repo · checkpoints/datasets → private Hugging Face repo · videos → Google Drive.
-- **Budget:** MVP ~$4–9 · idle volume Dec 12–27 ~$4 · hackathon ~$8–18 → **~$15–30 total**.
-- Test a new pod in the first 10 min: `nvidia-smi`, driver version vs Isaac Sim requirements, one headless sample. Record videos to files; don't rely on livestreaming.
+- **Backups:** code → this repo · recordings, datasets and models → copied to a laptop, checksums compared.
+- Test a new pod in the first 10 min: `nvidia-smi`, driver version vs Isaac Sim requirements, one headless sample. `pod/film/` shows the live Isaac Sim window in a browser.
 
-----
+---
 
-## 12. Risks and fallbacks
+## 14. Risks and next steps
 
-| Risk | Fallback |
+| Risk | What we do about it |
 |---|---|
-| Humanoid grasp keeps failing | Receiving zones instead of bins (allowed); bigger cubes / more friction; log failures |
-| GR00T OOM on 24 GB | Batch 8 → 4, frozen backbone; switch to A40 |
-| Policy B ≈ 0 % success | Report honestly: loss curves, weight diffs, per-cube metrics; scale on Dec 28 |
-| Isaac Sim install eats hours | Official container image as pod image / pinned template |
-| Vision fails on some clips | Reject, log reason, re-record |
-| GPU unavailable | Another RTX card (4090 / A6000 / A40); volume + backups make switching easy |
-
-------
-
-## 13. Open questions for organizers
-1. Which humanoid and Isaac Lab environment is supplied? Is the sorting scene provided?
-2. ~~Exact GR00T checkpoint and revision~~: we use N1.6, exact version in `configs/versions.yaml`.
-3. Is compute provided on Dec 28?
-4. What exactly counts as the "matched training run without human-derived supervision"?
-5. Are the 30 held-out episodes and changed-appearance scenes provided?
-6. Which cameras are "approved" for the policy?
-7. Does the base checkpoint already do this task at all?
+| The model is not reliable yet | Record missed grabs and how to recover from them, train again, test again |
+| Human videos may not beat random plans | Train both on the G1 with the same amount of data and report the result either way |
+| It works in simulation but not on a real robot | Vary light, colors and physics; estimate the body's position from sensors; trial on a real G1 |
+| Vision fails on a clip | Reject it, log the reason, film again |
+| GPU unavailable | Another RTX card with enough memory; the setup scripts make switching easy |
