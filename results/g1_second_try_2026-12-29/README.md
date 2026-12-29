@@ -13,7 +13,7 @@ clips with every cube moved by up to about 2.5 cm, and 10,000 training steps ins
 
 - **Training on our videos helps:** 14.4 points more correct cubes than A (95 % range +6.7 to +22.2) and 12.2 more than the first try (+3.3 to +21.1).
 - **It is not yet reliable:** no scene was fully sorted. 11 of the 13 cubes are in the random scenes, 2 in the scenes from our videos.
-- The test with changed looks has not run yet. Full tables: [report.md](report.md).
+- With changed light, table and cube shades: 11/90 cubes and one full sort. Full tables of all tries: [third try](../g1_third_try_2026-12-29/report.md).
 
 ## Practice runs
 

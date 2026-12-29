@@ -10,7 +10,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 NAMES = dict(base="A: NVIDIA's model, untrained on this task", human="B: trained on our videos", control="C: trained on random plans",
-             shifted="B, second try: more recordings of the same videos")
+             shifted="B, second try: more recordings of the same videos", wide="B, third try: trained on, with cubes moved further")
 
 
 def gain(x, y, per):
@@ -53,7 +53,8 @@ def main():
             md.append(f"| {NAMES[b]} | {s['full_sorts']}/{n} | {s['correct']}/{3 * n} | {s['lifted']}/{3 * n} | {s['drops']} | {s['retries']} | {s['wrong_bin']} | {s['off_table']} | {s['falls']} | {'-' if not t else str(s['mean_time_s']) + ' s'} |")
         md += ["", "| Change | Full sorts | Correct cubes |", "|---|---|---|"]
         for x, y, label in (("base", "human", "B - A: did training help?"), ("control", "human", "B - C: did our videos help?"), ("base", "control", "C - A"),
-                            ("base", "shifted", "B second try - A: did training help?"), ("human", "shifted", "B second try - B first try")):
+                            ("base", "shifted", "B second try - A: did training help?"), ("human", "shifted", "B second try - B first try"),
+                            ("base", "wide", "B third try - A: did training help?"), ("shifted", "wide", "B third try - B second try")):
             if x in R and y in R:
                 g = {k: gain([R[x][i][k] for i in ids], [R[y][i][k] for i in ids], per) for k, per in (("success", 1), ("correct", 3))}
                 rep[scenes]["changes"][f"{y}-{x}"] = g

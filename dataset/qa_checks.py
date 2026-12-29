@@ -91,7 +91,7 @@ def main():
         sets[kind] = dict(eps=eps, res=res)
         for e, r in zip(eps, res):
             wrong += [f"{kind} {e['source_id']}: {CHECKS[b]}" for b in r[0]]
-        scenes += [(kind, e["source_id"], json.loads((D / f"waypoints/{kind}/{e['source_id']}.json").read_text())) for e in eps]
+        scenes += [(kind, e["source_id"], json.loads(next(f for f in (D / f"waypoints/{k}/{e['source_id']}.json" for k in (kind, "shifted")) if f.exists()).read_text())) for e in eps]
 
     md += ["| Check, per demo | " + " | ".join(dict(human="Our videos (B)", control="Random plans (C)", shifted="Our videos, cubes moved a little (B, second try)", wide="Our videos, cubes moved a little or further (B, third try)")[k] for k in sets) + " |", "|---|" + "---|" * len(sets)]
     for c, text in CHECKS.items():

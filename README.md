@@ -51,7 +51,7 @@ on that data, and **prove** that the human videos are what made the robot better
 | Camera recording, dataset (41 demos), 30 new test scenes (12 from our test clips, 18 random) for the G1 | Dec 28 | ✅ done |
 | First try on the G1: B trained 5,000 steps, A and B tested on the rented GPU | Dec 28 | ✅ done: B 2/90 cubes, no full sort ([results](results/g1_first_try_2026-12-28/README.md)) |
 | Second try: 418 demos from the same 48 training clips, cubes moved up to about 2.5 cm, 10,000 steps | Dec 29 | ✅ done: B 13/90 cubes, no full sort ([results](results/g1_second_try_2026-12-29/README.md)) |
-| Third try: more copies, cubes moved further, training continues from the second try | Dec 29 | 🔄 recording |
+| Third try: 758 demos, some with cubes moved further, 5,000 more steps | Dec 29 | ✅ done: B 10/90 cubes, 1/30 full sorts, level with the second try ([results](results/g1_third_try_2026-12-29/README.md)) |
 
 ---
 
@@ -303,10 +303,11 @@ Harder than round 1: the robot walks to the table, stands freely and can fall. 3
 |---|---|---|---|---|---|
 | A — base, untrained on this task | 0/30 | 0/90 | 15/90 | 30 | 0/90 |
 | B — trained on our videos, first try (41 demos) | 0/30 | 2/90 | 11/90 | 5 | 0/90 |
-| B — second try (418 demos) | 0/30 | **13/90** | 23/90 | 4 | not run yet |
+| B — second try (418 demos) | 0/30 | **13/90** | 23/90 | 4 | 11/90, one full sort |
+| B — third try (758 demos) | 1/30 | 10/90 | 31/90 | 4 | **14/90** |
 
 - **Training on our videos helps.** B's second try places 14.4 points more cubes than A (95 % range +6.7 to +22.2) and 12.2 more than its first try (+3.3 to +21.1).
-- **B does not sort reliably on the G1 yet.** No test scene was fully sorted.
+- **B does not sort reliably on the G1 yet.** The best try fully sorted 1 of 30 scenes, and the third try is level with the second (24 of 180 cubes each over both tests).
 - **The movements taken from our videos do work on this robot:** replayed without GR00T, they sort 43 of 48 training layouts and 136 of 144 cubes, with no falls. This is a replay, not the trained brain.
 - **The gap is precision.** On 24 layouts it was trained on, B's second try gets 20 of 72 cubes. Small errors add up while it moves, and its demos show no second attempts.
 - C was not trained on the G1, so round 2 says nothing about videos against random plans.
